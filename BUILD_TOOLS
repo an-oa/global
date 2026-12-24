@@ -1,0 +1,8 @@
+This software was made using the following build tools:
+
+autoconf (GNU Autoconf) 2.73
+automake (GNU automake) 1.18.1
+bison (GNU Bison) 2.3
+flex 2.6.4 Apple(flex-35)
+GNU gperf 3.0.3
+GNU M4 1.4.6
