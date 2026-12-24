@@ -4,7 +4,7 @@
 # Copyright (c) 2001, 2002, 2004, 2006, 2009, 2010, 2011
 #	Tama Communications Corporation
 #
-# This file is part of GNU GLOBAL.
+# This file is part of GNU Global.
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -19,7 +19,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-# GLOBAL home page is at: http://www.gnu.org/software/global/
+# Global home page is at: http://www.gnu.org/software/global/
 # Author: Tama Communications Corporation
 __gtags_version=1.0
 # Usage:
@@ -45,7 +45,7 @@ fi
 __gtags_global_command=${GTAGSGLOBAL-global}
 __gtags_gtags_command=${GTAGSGTAGS-gtags}
 #
-# Less-370 or later can treat GLOBAL as a tag system if environment variable
+# Less-370 or later can treat Global as a tag system if environment variable
 # LESSGLOBALTAGS is set.
 #
 export LESSGLOBALTAGS=$__gtags_global_command
@@ -80,7 +80,7 @@ if [ ! -d "$__gtags_GHOME" ]; then
 	echo
 	echo "___________________________________________"
 	echo "|      |  |  |     |  _  |     |     |  |  |"
-	echo "|  |___|  |  |  |  |    _|  |  |  ---|  |  |    A special shell for GLOBAL"
+	echo "|  |___|  |  |  |  |    _|  |  |  ---|  |  |    A special shell for Global"
 	echo "|  |   |  |  |  |  |     |     |     |     |"
 	echo "|  ~~  |   ~~|     |  ~  |  |  |---  |  |  |          using GNU bash"
 	echo "___________________________________________|"
@@ -836,12 +836,12 @@ use()	{
 ###########################################################################
 ghelp() {
 	echo
-	echo "GloBash --- A special shell for GLOBAL using GNU bash."
+	echo "GloBash --- A special shell for Global using GNU bash."
 	echo
 	echo "Copyright (c) 2001, 2002, 2004, 2006, 2010, 2011 Tama Communications Corporation"
-	echo "GLOBAL WWW: http://www.gnu.org/software/global/"
+	echo "Global WWW: http://www.gnu.org/software/global/"
 	echo
-	echo "GloBash is nothing other than Bash with special commands for GLOBAL."
+	echo "GloBash is nothing other than Bash with special commands for Global."
 	echo "When you want to end the session, please type 'exit <ENTER>'."
 	echo
 	echo "Prompt:"

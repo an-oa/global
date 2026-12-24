@@ -3,7 +3,7 @@
  *	2007, 2009, 2010, 2013, 2014, 2015
  *	Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -215,12 +215,12 @@ seekto(const char *string, int n)
  * 
  * [Concept of format version]
  *
- * Since GLOBAL's tag files are machine independent, they can be distributed
- * apart from GLOBAL itself. For example, if some network file system available,
+ * Since Global's tag files are machine independent, they can be distributed
+ * apart from Global itself. For example, if some network file system available,
  * client may execute global using server's tag files. In this case, both
- * GLOBAL are not necessarily the same version. So, we should assume that
- * older version of GLOBAL might access the tag files which generated
- * by new GLOBAL. To deal in such case, we decided to buried a version number
+ * Global are not necessarily the same version. So, we should assume that
+ * older version of Global might access the tag files which generated
+ * by new Global. To deal in such case, we decided to buried a version number
  * to both global(1) and tag files. The conclete procedure is like follows:
  *
  *  1. gtags(1) bury the version number in tag files.
@@ -231,22 +231,22 @@ seekto(const char *string, int n)
  *
  * [History of format version]
  *
-  GLOBAL-1.0 - 1.8     no idea about format version.
-  GLOBAL-1.9 - 2.24    understand format version.
+  Global-1.0 - 1.8     no idea about format version.
+  Global-1.9 - 2.24    understand format version.
                        support format version 1 (default).
                        if (format > 1) then print error message.
-  GLOBAL-3.0 - 4.5     support format version 1 and 2.
+  Global-3.0 - 4.5     support format version 1 and 2.
                        if (format > 2) then print error message.
-  GLOBAL-4.5.1 - 4.8.7 support format version 1, 2 and 3.
+  Global-4.5.1 - 4.8.7 support format version 1, 2 and 3.
                        if (format > 3) then print error message.
-  GLOBAL-5.0 -	5.3	support format version only 4.
+  Global-5.0 -	5.3	support format version only 4.
                        if (format !=  4) then print error message.
-  GLOBAL-5.4 - 5.8.2	support format version 4 and 5
+  Global-5.4 - 5.8.2	support format version 4 and 5
                        if (format > 5 || format < 4) then print error message.
-  GLOBAL-5.9 -		support only format version 6
+  Global-5.9 -		support only format version 6
                        if (format > 6 || format < 6) then print error message.
  *
- * In GLOBAL-5.0, we threw away the compatibility with the past formats.
+ * In Global-5.0, we threw away the compatibility with the past formats.
  * Though we could continue the support for older formats, it seemed
  * not to be worthy. Because keeping maintaining the all formats hinders
  * new optimization and the function addition in the future.
@@ -254,7 +254,7 @@ seekto(const char *string, int n)
  *
  *       [older global and new tag file]
  *       $ global -x main
- *       GTAGS seems new format. Please install the latest GLOBAL.
+ *       GTAGS seems new format. Please install the latest Global.
  *       [new global and older tag file]
  *       $ global -x main
  *       GTAGS seems older format. Please remake tag files.
@@ -395,7 +395,7 @@ gtags_open(const char *dbpath, const char *root, int db, int mode, int flags)
 			die("GTAGS not found.");
 		format_version = dbop_getversion(gtop->dbop);
 		if (format_version > upper_bound_version)
-			die("%s seems new format. Please install the latest GLOBAL.", gtags);
+			die("%s seems new format. Please install the latest Global.", gtags);
 		else if (format_version < lower_bound_version)
 			die("%s seems older format. Please remake tag files.", gtags);
 	}
@@ -441,7 +441,7 @@ gtags_open(const char *dbpath, const char *root, int db, int mode, int flags)
 		 */
 		gtop->format_version = dbop_getversion(gtop->dbop);
 		if (gtop->format_version > upper_bound_version)
-			die("%s seems new format. Please install the latest GLOBAL.", tagfile);
+			die("%s seems new format. Please install the latest Global.", tagfile);
 		else if (gtop->format_version < lower_bound_version)
 			die("%s seems older format. Please remake tag files.", tagfile);
 		gtop->format = 0;

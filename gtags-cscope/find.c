@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2011, 2018 Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -108,7 +108,7 @@ finddef(char *pattern)
  *
  * {"Find", "functions called by this function (N/A)",     findcalledby},
  *
- * This facility is not implemented, because GLOBAL doesn't have such a facility.
+ * This facility is not implemented, because Global doesn't have such a facility.
  * Instead, this command is replaced with a more useful one, that is, context jump.
  * It is available in the line mode (with the -l option) of gtags-cscope.
  */
@@ -365,7 +365,7 @@ finddef(char *pattern)
  *
  * {"Find", "functions called by this function (N/A)",     findcalledby},
  *
- * This facility is not implemented, because GLOBAL doesn't have such a facility.
+ * This facility is not implemented, because Global doesn't have such a facility.
  * Instead, this command is replaced with a more useful one, that is, context jump.
  * It is available in the line mode (with the -l option) of gtags-cscope.
  */

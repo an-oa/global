@@ -188,5 +188,5 @@ Options:\n\
 -x, --cxref\n\
        Use standard ctags cxref (with -x) format.\n\
 See also:\n\
-       GNU GLOBAL web site: http://www.gnu.org/software/global/\n\
+       GNU Global web site: http://www.gnu.org/software/global/\n\
 ";

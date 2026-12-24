@@ -1,6 +1,6 @@
 ___________________________________
 |      |  |  |     |  _  |     |  |
-|  |___|  |  |  |  |    _|  |  |  |    GNU GLOBAL source code tagging system
+|  |___|  |  |  |  |    _|  |  |  |    GNU Global source code tagging system
 |  |   |  |  |  |  |     |     |  |
 |  ~~  |   ~~|     |  ~  |  |  |   ~~|          for all hackers.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -18,6 +18,26 @@ ___________________________________
 
 GNU Global NEWS - User visible changes.
 At least, you should search '[INCOMPATIBLE CHANGES]' for each version.
+
+Version 6.7 - August 8, 2026
+
+[INCOMPATIBLE CHANGES]
+o gtags: the --skip-unreadable was deprecated.
+  Any file that cannot be read is skipped with a warning message,
+  regardless of whether this option is used.
+
+[CHANGES]
+Change name:
+The names of the system and the project were changed from
+"GNU GLOBAL" to "GNU Global".
+
+New functions:
+o gtags: config variable 'libexecdir' was added.
+o configure: --with-fts option was added.
+  Now you can build Global with BSD fts library; it improves the
+  directory tracing method and boosts performance. However, this
+  feature disables the argument for the --skip-symlink option.
+  Fts library is included in BSD and GNU glibc.
 
 Version 6.6.15 -  June 15, 2026
 

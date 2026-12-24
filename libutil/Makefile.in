@@ -91,6 +91,8 @@ PRE_UNINSTALL = :
 POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
+@USE_FTS_TRUE@am__append_1 = nfind.c
+@USE_FTS_FALSE@am__append_2 = find.c
 subdir = libutil
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
 am__aclocal_m4_deps = $(top_srcdir)/m4/libtool.m4 \
@@ -116,8 +118,19 @@ am__v_AR_1 =
 libgloutil_a_AR = $(AR) $(ARFLAGS)
 libgloutil_a_RANLIB = $(RANLIB)
 libgloutil_a_LIBADD =
+am__libgloutil_a_SOURCES_DIST = assoc.c conf.c dbop.c defined.c die.c \
+	getdbpath.c gtagsop.c locatestring.c makepath.c path.c \
+	gpathop.c strbuf.c strmake.c tab.c test.c token.c usable.c \
+	version.c is_unixy.c abs2rel.c split.c strlimcpy.c linetable.c \
+	env.c char.c date.c langmap.c varray.c idset.c strhash.c \
+	xargs.c encodepath.c rewrite.c compress.c checkalloc.c pool.c \
+	fileop.c statistics.c args.c logging.c nearsort.c \
+	secure_popen.c convert.c output.c vstack.c filelist.c nfind.c \
+	find.c
+@USE_FTS_TRUE@am__objects_1 = nfind.$(OBJEXT)
+@USE_FTS_FALSE@am__objects_2 = find.$(OBJEXT)
 am_libgloutil_a_OBJECTS = assoc.$(OBJEXT) conf.$(OBJEXT) \
-	dbop.$(OBJEXT) defined.$(OBJEXT) die.$(OBJEXT) find.$(OBJEXT) \
+	dbop.$(OBJEXT) defined.$(OBJEXT) die.$(OBJEXT) \
 	getdbpath.$(OBJEXT) gtagsop.$(OBJEXT) locatestring.$(OBJEXT) \
 	makepath.$(OBJEXT) path.$(OBJEXT) gpathop.$(OBJEXT) \
 	strbuf.$(OBJEXT) strmake.$(OBJEXT) tab.$(OBJEXT) \
@@ -130,7 +143,8 @@ am_libgloutil_a_OBJECTS = assoc.$(OBJEXT) conf.$(OBJEXT) \
 	compress.$(OBJEXT) checkalloc.$(OBJEXT) pool.$(OBJEXT) \
 	fileop.$(OBJEXT) statistics.$(OBJEXT) args.$(OBJEXT) \
 	logging.$(OBJEXT) nearsort.$(OBJEXT) secure_popen.$(OBJEXT) \
-	convert.$(OBJEXT) output.$(OBJEXT) vstack.$(OBJEXT)
+	convert.$(OBJEXT) output.$(OBJEXT) vstack.$(OBJEXT) \
+	filelist.$(OBJEXT) $(am__objects_1) $(am__objects_2)
 libgloutil_a_OBJECTS = $(am_libgloutil_a_OBJECTS)
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
@@ -153,14 +167,15 @@ am__depfiles_remade = ./$(DEPDIR)/abs2rel.Po ./$(DEPDIR)/args.Po \
 	./$(DEPDIR)/conf.Po ./$(DEPDIR)/convert.Po ./$(DEPDIR)/date.Po \
 	./$(DEPDIR)/dbop.Po ./$(DEPDIR)/defined.Po ./$(DEPDIR)/die.Po \
 	./$(DEPDIR)/encodepath.Po ./$(DEPDIR)/env.Po \
-	./$(DEPDIR)/fileop.Po ./$(DEPDIR)/find.Po \
-	./$(DEPDIR)/getdbpath.Po ./$(DEPDIR)/gpathop.Po \
-	./$(DEPDIR)/gtagsop.Po ./$(DEPDIR)/idset.Po \
-	./$(DEPDIR)/is_unixy.Po ./$(DEPDIR)/langmap.Po \
-	./$(DEPDIR)/linetable.Po ./$(DEPDIR)/locatestring.Po \
-	./$(DEPDIR)/logging.Po ./$(DEPDIR)/makepath.Po \
-	./$(DEPDIR)/nearsort.Po ./$(DEPDIR)/output.Po \
-	./$(DEPDIR)/path.Po ./$(DEPDIR)/pool.Po ./$(DEPDIR)/rewrite.Po \
+	./$(DEPDIR)/filelist.Po ./$(DEPDIR)/fileop.Po \
+	./$(DEPDIR)/find.Po ./$(DEPDIR)/getdbpath.Po \
+	./$(DEPDIR)/gpathop.Po ./$(DEPDIR)/gtagsop.Po \
+	./$(DEPDIR)/idset.Po ./$(DEPDIR)/is_unixy.Po \
+	./$(DEPDIR)/langmap.Po ./$(DEPDIR)/linetable.Po \
+	./$(DEPDIR)/locatestring.Po ./$(DEPDIR)/logging.Po \
+	./$(DEPDIR)/makepath.Po ./$(DEPDIR)/nearsort.Po \
+	./$(DEPDIR)/nfind.Po ./$(DEPDIR)/output.Po ./$(DEPDIR)/path.Po \
+	./$(DEPDIR)/pool.Po ./$(DEPDIR)/rewrite.Po \
 	./$(DEPDIR)/secure_popen.Po ./$(DEPDIR)/split.Po \
 	./$(DEPDIR)/statistics.Po ./$(DEPDIR)/strbuf.Po \
 	./$(DEPDIR)/strhash.Po ./$(DEPDIR)/strlimcpy.Po \
@@ -192,7 +207,7 @@ am__v_CCLD_ = $(am__v_CCLD_@AM_DEFAULT_V@)
 am__v_CCLD_0 = @echo "  CCLD    " $@;
 am__v_CCLD_1 = 
 SOURCES = $(libgloutil_a_SOURCES)
-DIST_SOURCES = $(libgloutil_a_SOURCES)
+DIST_SOURCES = $(am__libgloutil_a_SOURCES_DIST)
 am__can_run_installinfo = \
   case $$AM_UPDATE_INFO_DIR in \
     n|no|NO) false;; \
@@ -256,6 +271,7 @@ AM_CPPFLAGS = @AM_CPPFLAGS@ \
 	-DBINDIR='"$(bindir)"' \
 	-DDATADIR='"$(datadir)"' \
 	-DLIBDIR='"$(libdir)"' \
+	-DLIBEXECDIR='"$(libexecdir)"' \
 	-DLOCALSTATEDIR='"$(localstatedir)"' \
 	-DSYSCONFDIR='"$(sysconfdir)"'
 
@@ -431,16 +447,17 @@ strmake.h tab.h test.h token.h usable.h version.h is_unixy.h abs2rel.h \
 split.h strlimcpy.h linetable.h env.h char.h date.h langmap.h \
 varray.h idset.h strhash.h xargs.h format.h encodepath.h rewrite.h \
 compress.h checkalloc.h pool.h fileop.h statistics.h args.h logging.h nearsort.h \
-secure_popen.h convert.h output.h vstack.h
+secure_popen.h convert.h output.h vstack.h filelist.h
 
-libgloutil_a_SOURCES = \
-assoc.c conf.c dbop.c defined.c die.c find.c getdbpath.c gtagsop.c locatestring.c \
-makepath.c path.c gpathop.c strbuf.c strmake.c tab.c test.c \
-token.c usable.c version.c is_unixy.c abs2rel.c split.c strlimcpy.c linetable.c \
-env.c char.c date.c langmap.c varray.c idset.c strhash.c xargs.c encodepath.c rewrite.c \
-compress.c checkalloc.c pool.c fileop.c statistics.c args.c logging.c nearsort.c \
-secure_popen.c convert.c output.c vstack.c
-
+libgloutil_a_SOURCES = assoc.c conf.c dbop.c defined.c die.c \
+	getdbpath.c gtagsop.c locatestring.c makepath.c path.c \
+	gpathop.c strbuf.c strmake.c tab.c test.c token.c usable.c \
+	version.c is_unixy.c abs2rel.c split.c strlimcpy.c linetable.c \
+	env.c char.c date.c langmap.c varray.c idset.c strhash.c \
+	xargs.c encodepath.c rewrite.c compress.c checkalloc.c pool.c \
+	fileop.c statistics.c args.c logging.c nearsort.c \
+	secure_popen.c convert.c output.c vstack.c filelist.c \
+	$(am__append_1) $(am__append_2)
 libgloutil_a_DEPENDENCIES = $(libgloutil_a_LIBADD)
 man_MANS = gtags.conf.5
 EXTRA_DIST = $(man_MANS) manual.in
@@ -508,6 +525,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/die.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/encodepath.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/env.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/filelist.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/fileop.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/find.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/getdbpath.Po@am__quote@ # am--include-marker
@@ -521,6 +539,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/logging.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/makepath.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/nearsort.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/nfind.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/output.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/path.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/pool.Po@am__quote@ # am--include-marker
@@ -762,6 +781,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/die.Po
 	-rm -f ./$(DEPDIR)/encodepath.Po
 	-rm -f ./$(DEPDIR)/env.Po
+	-rm -f ./$(DEPDIR)/filelist.Po
 	-rm -f ./$(DEPDIR)/fileop.Po
 	-rm -f ./$(DEPDIR)/find.Po
 	-rm -f ./$(DEPDIR)/getdbpath.Po
@@ -775,6 +795,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/logging.Po
 	-rm -f ./$(DEPDIR)/makepath.Po
 	-rm -f ./$(DEPDIR)/nearsort.Po
+	-rm -f ./$(DEPDIR)/nfind.Po
 	-rm -f ./$(DEPDIR)/output.Po
 	-rm -f ./$(DEPDIR)/path.Po
 	-rm -f ./$(DEPDIR)/pool.Po
@@ -853,6 +874,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/die.Po
 	-rm -f ./$(DEPDIR)/encodepath.Po
 	-rm -f ./$(DEPDIR)/env.Po
+	-rm -f ./$(DEPDIR)/filelist.Po
 	-rm -f ./$(DEPDIR)/fileop.Po
 	-rm -f ./$(DEPDIR)/find.Po
 	-rm -f ./$(DEPDIR)/getdbpath.Po
@@ -866,6 +888,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/logging.Po
 	-rm -f ./$(DEPDIR)/makepath.Po
 	-rm -f ./$(DEPDIR)/nearsort.Po
+	-rm -f ./$(DEPDIR)/nfind.Po
 	-rm -f ./$(DEPDIR)/output.Po
 	-rm -f ./$(DEPDIR)/path.Po
 	-rm -f ./$(DEPDIR)/pool.Po

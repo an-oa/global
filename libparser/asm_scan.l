@@ -2,7 +2,7 @@
 /*
  * Copyright (c) 2002, 2004, 2010 Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

@@ -2,7 +2,7 @@
 #
 # Copyright (c) 2001 Tama Communications Corporation
 #
-# This file is part of GNU GLOBAL.
+# This file is part of GNU Global.
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -234,7 +234,7 @@ sub gen {
 		}
 	}
 	print "See also:\\n\\\n";
-	print "       GNU GLOBAL web site: http://www.gnu.org/software/global/\\n\\\n";
+	print "       GNU Global web site: http://www.gnu.org/software/global/\\n\\\n";
 	print "\";\n";
 }
 #------------------------------------------------------------------

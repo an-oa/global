@@ -3,7 +3,7 @@
 #	2007, 2008, 2009, 2010, 2012, 2014, 2015, 2016, 2018, 2021
 #	Tama Communications Corporation
 #
-# This file is part of GNU GLOBAL.
+# This file is part of GNU Global.
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -101,10 +101,14 @@
 		This option implies the @option{-i} option.
 	@item{@option{--skip-unreadable}}
 		Skip unreadable files.
+		This option was deprecated. Any file that cannot be read is skipped
+		with a warning message, regardless of whether this option is used.
 	@item{@option{--skip-symlink} [=@arg{type}]}
 		Skip symbolic links. If @arg{type} is 'f' then skip only symbolic links for
 		file, else if 'd' then skip only symbolic links for directory.
 		The default value of @arg{type} is 'a' (all symbolic links).
+		If you configure this program with --with-fts, the @arg{type} value is
+		ignored, and always treated as if 'a' were specified.
 	@item{@option{--sqlite3}}
 		Use Sqlite 3 API to make tag files. By default, BSD/DB 1.85 API is used.
 		To use this option, you need to invoke configure script with

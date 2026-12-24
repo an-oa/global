@@ -41,5 +41,5 @@ const char *help_const = "Options:\n\
 -v\n\
        Be more verbose in line-oriented mode.\n\
 See also:\n\
-       GNU GLOBAL web site: http://www.gnu.org/software/global/\n\
+       GNU Global web site: http://www.gnu.org/software/global/\n\
 ";
