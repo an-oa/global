@@ -32,6 +32,7 @@
 var MAX_LOADING = 8;		/* number of scripts loaded at the same time */
 var MAX_CACHE = 64;		/* number of parts kept in memory */
 var PAGE_SIZE = 500;		/* number of results displayed at once */
+var PATH_BLOCK = 5000;		/* number of path names examined at once */
 var base = 'jsearch/';
 var received = {};
 var cache = new Map();
@@ -395,6 +396,139 @@ function compile(pattern, icase) {
 	}
 	return t;
 }
+/*
+ * Look for lines matched by the regular expression.
+ *
+ *	texts	array of text. Every line is terminated by a newline.
+ *	keepNul	NUL is compared as it is
+ *
+ * It yields [index of the text, index of the line, line]. NUL is treated as a
+ * blank, the same as global(1) and the source pages.
+ *
+ * This function is also executed in the worker thread. So it must not refer to
+ * anything outside of it.
+ */
+function* matchLines(regex, texts, keepNul) {
+	for (var i = 0; i < texts.length; i++) {
+		var lines = (keepNul ? texts[i] : texts[i].replace(/\0/g, ' ')).split('\n');
+		for (var j = 0; j < lines.length - 1; j++)
+			if (regex.test(lines[j]))
+				yield [i, j, lines[j].replace(/\0/g, ' ')];
+	}
+}
+/* the main routine of the worker thread */
+function workerMain(matchLines, limit) {
+	var iterator;
+
+	onmessage = function(event) {
+		var m = event.data;
+		try {
+			if (m)
+				iterator = matchLines(new RegExp(m.source, m.flags), m.texts, m.keepNul);
+			/*
+			 * Each line is sent at once, since the next one may take long time.
+			 * The rest is looked for when it is requested.
+			 */
+			for (var i = 0; i < limit; i++) {
+				var result = iterator.next();
+				if (result.done) {
+					postMessage({done: true});
+					return;
+				}
+				postMessage({value: result.value});
+			}
+			postMessage({more: true});
+		} catch (e) {
+			postMessage({error: e.message});
+		}
+	};
+	postMessage({ready: true});
+}
+/*
+ * Make a function which does the same job as matchLines() in a worker thread.
+ *
+ * A regular expression may take very long time, and cannot be interrupted.
+ * So it is executed apart from the page, and is stopped by close().
+ * If workers are not available, the job is done by the page itself.
+ */
+function openMatcher() {
+	var worker = null, url = null, ready = null;
+	var messages = [], wake = null, closed = false;
+
+	function receive(message) {
+		messages.push(message);
+		if (wake) {
+			wake();
+			wake = null;
+		}
+	}
+	async function next() {
+		while (messages.length === 0)
+			await new Promise(function(resolve) { wake = resolve; });
+		return messages.shift();
+	}
+	function release() {
+		if (worker)
+			worker.terminate();
+		if (url)
+			URL.revokeObjectURL(url);
+		worker = url = null;
+	}
+	/* returns false if workers are not available. */
+	async function start() {
+		/* The script is made from the functions, since a page opened through file:// cannot load it. */
+		try {
+			url = URL.createObjectURL(new Blob(['(' + workerMain + ')(' + matchLines + ', ' + PAGE_SIZE + ');'],
+				{type: 'text/javascript'}));
+			worker = new Worker(url);
+			worker.onmessage = function(event) { receive(event.data); };
+			worker.onerror = function(event) {
+				event.preventDefault();
+				receive({failed: true});
+			};
+		} catch (e) {
+			receive({failed: true});
+		}
+		if ((await next()).failed) {
+			release();
+			return false;
+		}
+		return true;
+	}
+	async function* match(regex, texts, keepNul) {
+		/* The search may still go on for a while after it is stopped. */
+		if (closed)
+			return;
+		if (!ready)
+			ready = start();
+		if (!await ready) {
+			if (!closed)
+				yield* matchLines(regex, texts, keepNul);
+			return;
+		}
+		if (closed)
+			return;
+		worker.postMessage({source: regex.source, flags: regex.flags, texts: texts, keepNul: keepNul});
+		for (;;) {
+			var message = await next();
+			if (message.done || closed)
+				return;
+			if (message.value)
+				yield message.value;
+			else if (message.more)
+				worker.postMessage(null);
+			else
+				throw new Error(message.error || 'Search failed.');
+		}
+	}
+	return {
+		match: match,
+		close: function() {
+			closed = true;
+			release();
+		}
+	};
+}
 /* the same as isregex() of libutil/char.c */
 function isRegex(pattern) {
 	return /[$()*+.?\[\\\]^{|}]/.test(pattern);
@@ -437,37 +571,32 @@ function tagMatcher(query) {
 	if (isRegex(pattern)) {
 		var t = compile(pattern, query.icase);
 		return {
-			key: query.icase ? '' : t.prefix, isPrefix: true,
-			test: function(name) { return t.regex.test(name); }
+			key: query.icase ? '' : t.prefix, isPrefix: true, regex: t.regex
 		};
 	}
-	if (query.icase) {
-		var regex = compile('^' + pattern + '$', true).regex;
-		return {key: '', test: function(name) { return regex.test(name); }};
-	}
-	return {key: pattern, test: function(name) { return name === pattern; }};
+	return {
+		key: query.icase ? '' : pattern, isPrefix: false,
+		regex: compile('^' + pattern + '$', query.icase).regex
+	};
 }
-async function* searchTags(query, meta, progress) {
+async function* searchTags(query, meta, progress, match) {
 	var type = {definition: 'd', reference: 'r', symbol: 's'}[query.type];
 	var matcher = tagMatcher(query);
 	var keys = selectTagParts(type, meta[type], matcher.key, matcher.isPrefix);
 
 	for await (var part of eachPart(keys, progress)) {
-		var names = splitLines(part.data[0]);
 		var postings = null;
-		for (var i = 0; i < names.length; i++) {
-			if (!matcher.test(names[i]))
-				continue;
+		for await (var found of match(matcher.regex, [part.data[0]], true)) {
 			if (!postings)
 				postings = splitLines(part.data[1]);
 			var file = 0;
-			for (var unit of postings[i].split(';')) {
+			for (var unit of postings[found[1]].split(';')) {
 				var numbers = unit.split(',');
 				var line = 0;
 				file += parseInt(numbers[0], 36);
 				for (var j = 1; j < numbers.length; j++) {
 					line += parseInt(numbers[j], 36);
-					yield {tag: names[i], file: file, line: line};
+					yield {tag: found[2], file: file, line: line};
 				}
 			}
 		}
@@ -477,16 +606,24 @@ async function* searchTags(query, meta, progress) {
 /*
  * Path search
  */
-async function* searchPaths(query, meta, files) {
+async function* searchPaths(query, meta, files, match) {
 	var pattern = query.pattern;
 
 	/* We assume '^aaa' as '^/aaa'. */
 	if (pattern[0] === '^' && pattern.length > 1 && pattern[1] !== '/')
 		pattern = '^/' + pattern.slice(1);
 	var regex = compile(pattern, query.icase || meta.icasePath).regex;
-	for (var i = 0; i < files.length; i++)
-		if ((query.other || !files[i].other) && regex.test('/' + files[i].path))
-			yield {tag: 'path', file: i, line: 1, text: ''};
+	for (var start = 0; start < files.length; start += PATH_BLOCK) {
+		var targets = [], text = '';
+		for (var i = start; i < files.length && i < start + PATH_BLOCK; i++) {
+			if (query.other || !files[i].other) {
+				targets.push(i);
+				text += '/' + files[i].path + '\n';
+			}
+		}
+		for await (var found of match(regex, [text], true))
+			yield {tag: 'path', file: targets[found[1]], line: 1, text: ''};
+	}
 }
 
 /*
@@ -569,7 +706,7 @@ async function selectTextParts(branches, icase, meta) {
 function blankNul(text) {
 	return text.replace(/\0/g, ' ');
 }
-async function* searchText(query, meta, files, progress) {
+async function* searchText(query, meta, files, progress, match) {
 	var t = compile(query.pattern, query.icase);
 	var parts = await selectTextParts(t.branches, query.icase, meta);
 	var keys = parts.map(function(n) { return 't/' + n; });
@@ -577,13 +714,11 @@ async function* searchText(query, meta, files, progress) {
 	var literal = /^[A-Za-z0-9_ \t]*$/.test(query.pattern);
 
 	for await (var part of eachPart(keys, progress)) {
-		for (var segment of part.data) {
-			if (files[segment[0]].other && !query.other)
-				continue;
-			var lines = splitLines(literal ? segment[2] : blankNul(segment[2]));
-			for (var i = 0; i < lines.length; i++)
-				if (t.regex.test(lines[i]))
-					yield {tag: query.pattern, file: segment[0], line: segment[1] + i, text: blankNul(lines[i])};
+		var segments = part.data.filter(function(segment) { return query.other || !files[segment[0]].other; });
+		var texts = segments.map(function(segment) { return segment[2]; });
+		for await (var found of match(t.regex, texts, literal)) {
+			var segment = segments[found[0]];
+			yield {tag: query.pattern, file: segment[0], line: segment[1] + found[1], text: found[2]};
 		}
 	}
 }
@@ -597,17 +732,21 @@ async function* searchText(query, meta, files, progress) {
  *	query.type	definition, reference, symbol, path or grep
  *	query.icase	ignore case
  *	query.other	files other than source code are also searched (path, grep)
+ *	match		function which does the job of matchLines() for regular
+ *			expressions
  */
-function search(query, meta, files, progress) {
+function search(query, meta, files, progress, match) {
+	if (!match || !isRegex(query.pattern))
+		match = matchLines;
 	switch (query.type) {
 	case 'path':
-		return searchPaths(query, meta, files);
+		return searchPaths(query, meta, files, match);
 	case 'grep':
 		if (!meta.grep)
 			throw new Error('Grep is disabled in this hypertext.');
-		return searchText(query, meta, files, progress);
+		return searchText(query, meta, files, progress, match);
 	default:
-		return searchTags(query, meta, progress);
+		return searchTags(query, meta, progress, match);
 	}
 }
 /*
@@ -668,8 +807,9 @@ async function showResult(area) {
 	var button = element('button');
 	var count = 0, rendered = 0, stopped = false;
 	var pending = [];
-	var wake = null;
-	var meta, files, observer;
+	var wake = null, stop = null;
+	var matcher = openMatcher();
+	var meta, files, observer, timer;
 
 	function finish(text) {
 		message.textContent = text + ' ';
@@ -724,6 +864,8 @@ async function showResult(area) {
 			wake = null;
 		} else {
 			stopped = true;
+			if (stop)
+				stop({done: true});
 		}
 	};
 	document.title = query.pattern + ' - ' + document.title;
@@ -753,17 +895,33 @@ async function showResult(area) {
 					}
 				});
 			}, {rootMargin: '300px'});
-		var started = Date.now();
-		var progress = function(done, total) {
-			message.textContent = 'Searching ... ' + done + '/' + total +
-				' (' + count + ' objects located) ';
-			if (pending.length && Date.now() - started > 1000)
-				render();
-			return !stopped;
+		var position = '';
+		var showProgress = function() {
+			message.textContent = 'Searching ... ' + position + ' (' + count + ' objects located) ';
 		};
-		var iterator = search(query, meta, files, progress);
+		var progress = function(done, total) {
+			if (stopped)
+				return false;
+			position = done + '/' + total;
+			showProgress();
+			return true;
+		};
+		/* A line may take long time to match. So this is done apart from the progress. */
+		timer = setInterval(function() {
+			if (pending.length) {
+				render();
+				showProgress();
+			}
+		}, 1000);
+		var iterator = search(query, meta, files, progress, matcher.match);
 		for (;;) {
-			var result = await iterator.next();
+			if (stopped)
+				break;
+			/* It is settled by the button too, since the worker may be busy. */
+			var result = await new Promise(function(resolve, reject) {
+				stop = resolve;
+				iterator.next().then(resolve, reject);
+			});
 			if (result.done || stopped)
 				break;
 			if (count > 0 && count % PAGE_SIZE === 0) {
@@ -771,6 +929,7 @@ async function showResult(area) {
 				message.textContent = 'The first ' + count + ' ' + WORDS[query.type] + ' are displayed. ';
 				await nextClick('Show more');
 				button.textContent = 'Stop';
+				showProgress();
 			}
 			count++;
 			pending.push(result.value);
@@ -789,6 +948,9 @@ async function showResult(area) {
 			render();
 		finish(e.message);
 		message.className = 'error';
+	} finally {
+		clearInterval(timer);
+		matcher.close();
 	}
 }
 
@@ -867,6 +1029,11 @@ function setupCompletion(input, limit) {
 	form.addEventListener('input', function() {
 		clearTimeout(timer);
 		timer = setTimeout(update, 100);
+	});
+	form.addEventListener('reset', function() {
+		clearTimeout(timer);
+		serial++;			/* discard the completion in progress */
+		list.textContent = '';
 	});
 }
 

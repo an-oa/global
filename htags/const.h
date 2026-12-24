@@ -104,8 +104,11 @@ const char *help_const = "Options:\n\
        a multibyte character is not a sequence of bytes but a character\n\
        (a UTF-16 code unit, to be exact), for example, ^..$ matches a line which\n\
        consists of two Japanese characters;\n\
-       and a back reference to a group which may be skipped\n\
-       (for example, a group followed by ?) is an error.\n\
+       a back reference to a group which may be skipped\n\
+       (for example, a group followed by ?) is an error;\n\
+       and when an interval expression directly follows, or is directly followed by,\n\
+       another repetition operator, each operator applies to the result of the preceding one,\n\
+       though global(1) may match different lines.\n\
 -m, --main-func name\n\
        Specify startup function name; the default is main.\n\
 --map-file\n\

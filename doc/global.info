@@ -2427,9 +2427,12 @@ The following options are available:
      Regular expressions are the same as those of global(1) except for
      the following: a multibyte character is not a sequence of bytes but
      a character (a UTF-16 code unit, to be exact), for example, ‘^..$’
-     matches a line which consists of two Japanese characters; and a
-     back reference to a group which may be skipped (for example, a
-     group followed by ‘?’) is an error.
+     matches a line which consists of two Japanese characters; a back
+     reference to a group which may be skipped (for example, a group
+     followed by ‘?’) is an error; and when an interval expression
+     directly follows, or is directly followed by, another repetition
+     operator, each operator applies to the result of the preceding one,
+     though global(1) may match different lines.
 ‘-m’, ‘--main-func’ name
      Specify startup function name; the default is ‘main’.
 ‘--map-file’
@@ -3895,14 +3898,14 @@ Node: Reference53394
 Node: global54096
 Node: gtags68381
 Node: htags79674
-Node: htags-server91516
-Node: gozilla93786
-Node: gtags-cscope96606
-Node: globash108440
-Node: gtags.conf109679
-Node: Copying This Manual113626
-Node: GNU Free Documentation License113863
-Node: Index136257
+Node: htags-server91736
+Node: gozilla94006
+Node: gtags-cscope96826
+Node: globash108660
+Node: gtags.conf109899
+Node: Copying This Manual113846
+Node: GNU Free Documentation License114083
+Node: Index136477
 
 End Tag Table
 

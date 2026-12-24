@@ -151,8 +151,11 @@
 		a multibyte character is not a sequence of bytes but a character
 		(a UTF-16 code unit, to be exact), for example, @val{^..$} matches a line which
 		consists of two Japanese characters;
-		and a back reference to a group which may be skipped
-		(for example, a group followed by @val{?}) is an error.
+		a back reference to a group which may be skipped
+		(for example, a group followed by @val{?}) is an error;
+		and when an interval expression directly follows, or is directly followed by,
+		another repetition operator, each operator applies to the result of the preceding one,
+		though @xref{global,1} may match different lines.
 	@item{@option{-m}, @option{--main-func} @arg{name}}
 		Specify startup function name; the default is @val{main}.
 	@item{@option{--map-file}}

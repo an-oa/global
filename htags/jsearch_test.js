@@ -21,6 +21,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const vm = require('vm');
 const {spawnSync} = require('child_process');
 const {Worker} = require('worker_threads');
 
@@ -163,6 +164,82 @@ function watchdog(seconds) {
 		resume() { set(left()); }
 	};
 }
+/*
+ * Load the page of the search form or the result with minimum DOM. The worker
+ * is a real thread.
+ *
+ *	query	parameters of the URL. If it is omitted, the search form is made.
+ *	options	worker: 'none' or 'broken', delay: time to load a script
+ */
+function openPage(query, options = {}) {
+	class Element {
+		constructor(name) { Object.assign(this, {name, children: [], listeners: {}, text: '', parent: null}); }
+		get textContent() { return this.text + this.children.map(c => c.textContent).join(''); }
+		set textContent(text) { this.text = String(text); this.children = []; }
+		appendChild(child) {
+			for (const c of child.name === '#fragment' ? child.children.splice(0) : [child]) {
+				c.remove();
+				c.parent = this;
+				this.children.push(c);
+			}
+			if (child.name === 'script')
+				setTimeout(() => {
+					vm.runInContext(fs.readFileSync(path.join('HTML', child.src), 'utf8'), context);
+					child.onload();
+				}, options.delay || 0);
+		}
+		remove() {
+			if (this.parent)
+				this.parent.children = this.parent.children.filter(c => c !== this);
+			this.parent = null;
+		}
+		setAttribute() {}
+		addEventListener(type, f) { this.listeners[type] = f; }
+		all(name) { return this.children.flatMap(c => [...(c.name === name ? [c] : []), ...c.all(name)]); }
+	}
+	const workers = new Set();
+	class PageWorker {
+		constructor(source) {
+			this.thread = new Worker(options.worker === 'broken' ? 'throw new Error()' : `
+				const {parentPort} = require('worker_threads');
+				globalThis.postMessage = m => parentPort.postMessage(m);
+				parentPort.on('message', data => onmessage({data}));` + source, {eval: true});
+			this.thread.on('message', data => this.onmessage({data}));
+			this.thread.on('error', () => this.onerror({preventDefault() {}}));
+			workers.add(this);
+		}
+		postMessage(m) { this.thread.postMessage(m); }
+		terminate() { workers.delete(this); this.thread.terminate(); }
+	}
+	const page = {workers, area: new Element('div'), form: new Element('form'), input: new Element('input'), type: 'definition'};
+	page.form.elements = {};
+	page.form.querySelector = () => ({value: page.type});
+	page.input.form = page.form;
+	const document = {
+		title: '', head: new Element('head'), currentScript: {hasAttribute: () => !query, getAttribute: () => '100'},
+		createElement: name => new Element(name), createDocumentFragment: () => new Element('#fragment'),
+		createTextNode: text => Object.assign(new Element('#text'), {text}),
+		getElementById: id => query ? (id === 'pattern' ? null : page.area) : (id === 'pattern' ? page.input : null),
+		addEventListener: (type, f) => f()
+	};
+	const context = vm.createContext({document, URLSearchParams, TextEncoder, setTimeout, clearTimeout, setInterval, clearInterval,
+		location: {search: '?' + new URLSearchParams(query), replace: url => { page.jump = url; }},
+		Blob: function(parts) { this.source = parts.join(''); }, URL: {createObjectURL: b => b.source, revokeObjectURL() {}},
+		Worker: options.worker === 'none' ? undefined : PageWorker});
+	context.window = context;
+	vm.runInContext(fs.readFileSync('HTML/jsearch/search.js', 'utf8'), context);
+
+	page.status = () => page.area.children[1].textContent;
+	page.rows = () => page.area.all('span').filter(e => e.className === 'curline').length;
+	page.click = () => page.area.all('button')[0].onclick();
+	page.until = async condition => {
+		for (let i = 0; i < 1000 && !condition(); i++)
+			await sleep(20);
+		return condition();
+	};
+	return page;
+}
+const sleep = time => new Promise(resolve => setTimeout(resolve, time));
 async function testFixture() {
 	const top = fs.mkdtempSync(path.join(os.tmpdir(), 'jsearch-test-'));
 	let count = 0, failed = 0;
@@ -319,6 +396,76 @@ async function testFixture() {
 		const repeat = spawnSync(process.execPath, [__filename, 'HTML', '^grep:(aa|a\\*)'],
 			{encoding: 'utf8', env: {...process.env, TIMEOUT: '20'}});
 		check('repeat', [repeat.status, / 0 failed/.test(repeat.stdout), repeat.stderr], [0, true, '']);
+
+		/*
+		 * The lines are anchored, since the difference is hidden otherwise.
+		 * Stacked quantifiers including '{}' have the literal meaning, though
+		 * global(1) gives different results for some of them.
+		 */
+		await project('stacked', {'a.c': [1, 2, 3, 4, 5, 6].map(n => '// ' + 'a'.repeat(n) + 'b\n').join('')}, []);
+		for (const operator of ['*', '+', '?', '**', '*+', '+*', '++', '+?', '*?', '?*', '?+', '??', '***+', '{1,}', '{0,}', '{0,1}', '{2}', '{1,2}',
+			'{1}{1}', '{2}*', '{2}+', '{2}?', '{2}{2}'])
+			await same('grep', '^// aa' + operator + 'b$');
+		for (const [operator, lines] of [['{1,}*', '123456'], ['{0,}*', '123456'], ['{0,}+', '123456'], ['{1,}+', '23456'], ['*{1,}', '123456'],
+			['+{0,}', '123456'], ['?{1,}', '123456'], ['{1,}{1,}', '23456'], ['*{2}', '123456'], ['+{2}', '3456'], ['{1,2}*', '123456'],
+			['{1,2}{2}', '345'], ['{0}*', '1']])
+			check('stacked ' + operator, await hits('grep', '^// aa' + operator + 'b$'), [...lines].map(n => 'a.c:' + n));
+
+		/* Matching which takes very long time can be stopped, and the next search works. */
+		await project('stop', {'a.c': '// ab\n'.repeat(600) + '// ' + 'a'.repeat(60) + '\n// ab\n'}, []);
+		const grep = pattern => ({pattern, type: 'grep'});
+		const watch = watchdog(60);
+		watch.start('stop');
+		let page = openPage(grep('(a*)*b'));
+		check('first page', [await page.until(() => /^The first 500 /.test(page.status())), page.rows()], [true, 500]);
+		page.click();
+		check('busy', [await page.until(() => page.rows() === 600), page.status(), page.workers.size],
+			[true, 'Searching ... 0/1 (600 objects located) Stop', 1]);
+		page.click();
+		check('stop', [await page.until(() => /\(stopped\)/.test(page.status())), page.status(), page.rows(), page.workers.size],
+			[true, '600 objects located (stopped). [return]', 600, 0]);
+		check('return', page.area.all('a').some(a => a.href === 'mains.html'), true);
+		/* Nothing goes on after it is stopped while the index is being loaded or the worker is starting. */
+		await Promise.all(Array.from({length: 40}, async (_, i) => {
+			const page = openPage(grep('(a*)*b'), {delay: 100});
+			await sleep(i * 20);
+			if (/^The first/.test(page.status()))
+				page.click();		/* It has already been displayed. Stop the next one. */
+			page.click();
+			await sleep(1500);
+			check('stop after ' + i * 20 + 'ms', [/^(Stopped\.|\d+ objects located \(stopped\)\.) \[return\]$/.test(page.status()), page.workers.size],
+				[true, 0]);
+		}));
+		for (const worker of ['real', 'none', 'broken']) {
+			page = openPage(grep('aa**b'), {worker});
+			await page.until(() => /^The first 500 /.test(page.status()));
+			page.click();
+			await page.until(() => /located/.test(page.status()) && !/^Searching/.test(page.status()));
+			check('worker: ' + worker, [page.status(), page.rows(), page.workers.size], ['601 objects located. [return]', 601, 0]);
+		}
+
+		watch.pause();
+
+		/* Reset discards the candidates, and the completion in progress. */
+		await project('reset', {'array[1].c': 'int one;\n'}, ['--auto-completion']);
+		for (const delay of [0, 300]) {
+			page = openPage(null, {delay});
+			const names = () => page.form.all('option').map(o => o.label);
+			page.type = 'path';
+			page.input.value = 'array[';
+			page.form.listeners.input();
+			if (delay) {
+				await sleep(200);	/* The index is being loaded. */
+			} else {
+				await page.until(() => names().length);
+				check('candidates', names(), ['array[1].c']);
+			}
+			page.form.listeners.reset();
+			page.input.value = '';
+			page.type = 'definition';
+			await sleep(delay * 3);
+			check('reset', names(), []);
+		}
 
 		/* The comparison itself must fail when global(1) doesn't work. */
 		await project('mixed', {'a.c': Buffer.from('int x;\n// caf\xc3\xa9 caf\xe9 \xe6\xa4 \xed\xa0\x80\n', 'latin1')}, []);
