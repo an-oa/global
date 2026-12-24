@@ -35,6 +35,9 @@ o gtags(1), global(1), htags(1): Line numbers after a NUL character were wrong,
   You need to remake tag files of projects which have such files.
 o htags(1): The last line of a source file was not displayed if it didn't end
   with a newline.
+o global(1): The -g command with a regular expression crashed on very long lines
+  (about 100,000 characters), or silently missed them. If a line is still too
+  complex to match, it is ignored with a warning message.
 
 Version 6.7 - August 8, 2026
 
