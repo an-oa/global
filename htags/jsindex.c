@@ -291,6 +291,7 @@ put_utf8(STRBUF *sb, const char *string)
 /*
  * For each trigram, the list of the text blocks which include it is recorded.
  * The trigrams are taken from bytes of UTF-8, ignoring case of ASCII letters.
+ * NUL is assumed to be a blank, though it is kept in the text.
  */
 struct trigram {
 	unsigned char *list;		/* differences in variable length format */
@@ -342,6 +343,8 @@ add_line_trigrams(const char *line, size_t len, int block)
 
 		if (c >= 'A' && c <= 'Z')
 			c += 'a' - 'A';
+		else if (c == '\0')
+			c = ' ';
 		code = ((code << 8) | c) & 0xffffff;
 		if (i >= 2)
 			add_trigram(code, block);

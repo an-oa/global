@@ -555,19 +555,25 @@ async function selectTextParts(branches, icase, meta) {
 			parts.push(i);
 	return parts;
 }
+/* NUL is treated as a blank, the same as global(1) and the source pages. */
+function blankNul(text) {
+	return text.replace(/\0/g, ' ');
+}
 async function* searchText(query, meta, files, progress) {
 	var t = compile(query.pattern, query.icase);
 	var parts = await selectTextParts(t.branches, query.icase, meta);
 	var keys = parts.map(function(n) { return 't/' + n; });
+	/* In this case, global(1) compares the original bytes including NUL. */
+	var literal = /^[A-Za-z0-9_ \t]*$/.test(query.pattern);
 
 	for await (var part of eachPart(keys, progress)) {
 		for (var segment of part.data) {
 			if (files[segment[0]].other && !query.other)
 				continue;
-			var lines = splitLines(segment[2]);
+			var lines = splitLines(literal ? segment[2] : blankNul(segment[2]));
 			for (var i = 0; i < lines.length; i++)
 				if (t.regex.test(lines[i]))
-					yield {tag: query.pattern, file: segment[0], line: segment[1] + i, text: lines[i]};
+					yield {tag: query.pattern, file: segment[0], line: segment[1] + i, text: blankNul(lines[i])};
 		}
 	}
 }
@@ -613,7 +619,7 @@ async function sourceLine(meta, file, line) {
 	for (var segment of await load('t/' + (low - 1))) {
 		if (segment[0] === file) {
 			if (!segment.lines)
-				segment.lines = splitLines(segment[2]);
+				segment.lines = splitLines(blankNul(segment[2]));
 			return segment.lines[line - segment[1]] || '';
 		}
 	}

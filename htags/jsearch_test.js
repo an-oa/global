@@ -63,30 +63,25 @@ function byGlobal(q, meta) {
 	return lines.sort();
 }
 /*
- * strbuf_fgets(), which global(1) uses to grep for a regular expression, joins
- * a line including NUL with the next one, so that the line numbers are wrong.
- * Files including NUL are excluded in that case.
+ * When a pattern is not a regular expression, global(1) prints a matched line
+ * only up to NUL. So the text is not compared for files including NUL.
  */
-function comparable(q, files) {
-	if (q.type !== 'grep' || /^[A-Za-z0-9_ \t]*$/.test(q.pattern))
-		return () => true;
+function normalize(result, q, files) {
+	if (!Array.isArray(result) || q.type !== 'grep' || !/^[A-Za-z0-9_ \t]*$/.test(q.pattern))
+		return result;
 	const fids = new Set(files.filter(f => {
 		if (f.hasNul === undefined)
 			f.hasNul = fs.readFileSync(path.join(process.env.GTAGSROOT || '.', f.path)).includes(0);
 		return f.hasNul;
 	}).map(f => f.fid));
-	return line => !fids.has(line.split(' ', 1)[0]);
-}
-function filterLines(result, q, files) {
-	return Array.isArray(result) ? result.filter(comparable(q, files)) : result;
+	return result.map(line => fids.has(line.split(' ', 1)[0]) ? line.split(' ').slice(0, 3).join(' ') : line);
 }
 async function byBrowser(q, meta, files) {
 	const lines = [];
 	try {
 		for await (const hit of engine.search(q, meta, files, () => true)) {
 			const text = hit.text !== undefined ? hit.text : await engine.sourceLine(meta, hit.file, hit.line);
-			/* global(1) prints a line up to NUL. */
-			lines.push([files[hit.file].fid, q.type === 'grep' ? '' : hit.tag, hit.line, text.replace(/\0[^]*/, '').trim()].join(' '));
+			lines.push([files[hit.file].fid, q.type === 'grep' ? '' : hit.tag, hit.line, text.trim()].join(' '));
 		}
 	} catch (e) {
 		if (/^Invalid regular/.test(e.message))
@@ -140,8 +135,8 @@ async function testFixture() {
 	}
 	async function same(type, pattern, other = false) {
 		const q = {...make(type, pattern), other};
-		check('global ' + type + ':' + pattern, filterLines(await byBrowser(q, meta, files), q, files),
-			filterLines(byGlobal(q, meta), q, files));
+		check('global ' + type + ':' + pattern, normalize(await byBrowser(q, meta, files), q, files),
+			normalize(byGlobal(q, meta), q, files));
 	}
 	try {
 		await project('main', {
@@ -184,26 +179,56 @@ async function testFixture() {
 		check('surrogate', await hits('grep', '\u{20bb7}+'), ['a.c:1', 'a.c:2']);
 		check('surrogate', await hits('grep', '\u{20bb7}{1}'), ['a.c:1', 'a.c:2']);
 
-		/* A line including NUL must not be joined with the next one. */
-		const nul = 'x'.repeat(540) + '\nlefttoken\0righttoken\nnextline\r\n*/\nint aftermarker(void) { return 42; }\n' +
-			'int main(void) { return aftermarker(); }\n// last\0token\n';
-		await project('nul', {'a.c': '/* ' + nul, 'a.txt': '/* ' + nul}, ['-o']);
-		for (const [pattern, line, shown] of [['lefttoken', 2], ['righttoken', 2, 'lefttoken'], ['nextline$', 3, 'nextline'],
-			['int after.*42', 5, 'aftermarker'], ['last', 7], ['lefttoken.righttoken', 2, 'lefttoken']]) {
-			const q = {...make('grep', pattern), other: true};
+		/* The line number, the snippet and the destination must be the same line. */
+		async function location(type, pattern, expected, other = false) {
 			const found = [];
-			for await (const hit of engine.search(q, meta, files, () => true)) {
-				found.push(files[hit.file].path + ':' + hit.line);
-				/* the destination of the link */
-				const html = fs.readFileSync(path.join('HTML/S', files[hit.file].fid + '.html'), 'latin1');
-				const target = html.split('\n').find(l => l.includes("id='L" + hit.line + "'")) || '';
-				check('destination of ' + pattern, target.includes(shown || pattern), true);
+			for await (const hit of engine.search({...make(type, pattern), other}, meta, files, () => true)) {
+				const file = files[hit.file];
+				const text = hit.text !== undefined ? hit.text : await engine.sourceLine(meta, hit.file, hit.line);
+				const html = fs.readFileSync(path.join('HTML/S', file.fid + '.html'), 'latin1');
+				const target = html.split('\n').filter(l => l.includes("id='L" + hit.line + "'"))
+					.map(l => l.replace(/<[^>]*>/g, '').trim());
+				found.push(file.path + ':' + hit.line);
+				check('destination of ' + type + ':' + pattern + ' in ' + file.path, target, [text.trim()]);
 			}
-			check('nul ' + pattern, found.sort(), ['a.c:' + line, 'a.txt:' + line]);
-			await same('grep', pattern, true);
+			check('location of ' + type + ':' + pattern, found.sort(), expected);
+			await same(type, pattern, other);
 		}
+		/* NUL is treated as a blank, except for a pattern which is not a regular expression. */
+		const nul = 'x'.repeat(540) + '\nlefttoken\0righttoken\nnextline\r\n*/\n';
+		const c = 'int aftermarker(void) { return 42; }\nint main(void) { return aftermarker(); }\n// last\0token\n';
+		const php = 'function afterphp() { return 42; }\nfunction callphp() { return afterphp(); }\n';
+		await project('nul', {
+			'a.c': '/* ' + nul + c, 'a.txt': '/* ' + nul + c, 'b.php': '<?php /* ' + nul + php,
+			'c.java': '/* ' + nul + 'class Afterjava {\n}\n', 'd.cpp': '/* ' + nul + 'int aftercpp(void) { return 42; }\n',
+			'e.s': '/* ' + nul + '#define afterasm 1\n'
+		}, ['-o']);
+		const all = line => ['a.c', 'a.txt', 'b.php', 'c.java', 'd.cpp', 'e.s'].map(f => f + ':' + line);
+		for (const [pattern, line] of [['lefttoken', 2], ['righttoken', 2], ['righttoken$', 2], ['lefttoken.righttoken', 2], ['nextline$', 3]])
+			await location('grep', pattern, all(line), true);
+		await location('grep', 'int after.*42', ['a.c:5', 'a.txt:5', 'd.cpp:5'], true);
+		await location('grep', 'last', ['a.c:7', 'a.txt:7'], true);
+		for (const [name, place] of [['aftermarker', 'a.c:5'], ['main', 'a.c:6'], ['afterphp', 'b.php:5'], ['callphp', 'b.php:6'],
+			['Afterjava', 'c.java:5'], ['aftercpp', 'd.cpp:5'], ['afterasm', 'e.s:5']])
+			await location('definition', name, [place]);
+		await location('reference', 'aftermarker', ['a.c:6']);
+		await location('reference', 'afterphp', ['b.php:6']);
+		await same('grep', 'lefttoken[ ]righttoken', true);
 		for (const pattern of ['lefttokennextline', 'lefttokenrighttoken', 'lefttoken righttoken'])
 			check('nul ' + pattern, await hits('grep', pattern), []);
+
+		/* with and without a newline at the end */
+		const bottom = 'int middle(void) { return 0; }\nint bottom(void) { return 1; }';
+		await project('eof', {
+			'a.c': bottom, 'b.c': bottom + '\n', 'c.c': 'int c;\n// bottom', 'd.c': 'int d;\n/* bottom */', 'e.c': 'int e;\n#define bottom 1',
+			'f.php': '<?php\nfunction bottom() {}', 'g.java': 'class g {\n} // bottom', 'h.c': 'int h;\n\tint bottom;\t', 'i.c': '', 'j.c': '\n'
+		}, []);
+		await location('grep', 'bottom', ['a.c:2', 'b.c:2', 'c.c:2', 'd.c:2', 'e.c:2', 'f.php:2', 'g.java:2', 'h.c:2']);
+		await location('definition', 'bottom', ['a.c:2', 'b.c:2', 'e.c:2', 'f.php:2']);
+		for (const file of files) {
+			const html = fs.readFileSync(path.join('HTML/S', file.fid + '.html'), 'latin1');
+			check('lines of ' + file.path, (html.match(/<a id='L\d+'/g) || []).length, {'i.c': 0, 'j.c': 1}[file.path] ?? 2);
+		}
 
 		await project('icase', {'Widget.c': 'int w;\n'}, ['--auto-completion'], ':icase_path:');
 		check('icase_path', await engine.complete(make('path', 'widg'), 100), ['Widget.c']);
@@ -261,8 +286,8 @@ async function testFixture() {
 		const start = Date.now();
 		const result = await byBrowser(q, meta, files);
 		const time = Date.now() - start;
-		const actual = filterLines(result, q, files);
-		const expected = filterLines(byGlobal(q, meta), q, files);
+		const actual = normalize(result, q, files);
+		const expected = normalize(byGlobal(q, meta), q, files);
 		hits += expected.length;
 		if (process.env.VERBOSE)
 			console.log(JSON.stringify(q), expected.length, 'hits', loaded, 'parts', time, 'ms');
