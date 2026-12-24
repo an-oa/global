@@ -22,6 +22,10 @@ a.visited	{ color: gray; }
 .caution	{ text-align: center; margin: 1em 40px; }
 img.icon	{ vertical-align: top; border: 0; }
 .curline:hover	{ background-color:lightgray; }
+/*
+ * Search result (--js-search)
+ */
+.jsearch-status button	{ margin-left: 1em; }
 table.flist	{ border-spacing: 2px; width: 100%; }
 /*
  * Parts

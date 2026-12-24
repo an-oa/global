@@ -49,6 +49,7 @@
 #include "char.h"
 #include "common.h"
 #include "htags.h"
+#include "jsindex.h"
 #include "incop.h"
 #include "path2url.h"
 #include "const.h"
@@ -128,7 +129,7 @@ int auto_completion;			/**< --auto-completion		*/
 int tree_view;				/**< --tree-view			*/
 int fixed_guide;			/**< --fixed-guide		*/
 const char *tree_view_type;		/**< --type-view=[type]		*/
-char *auto_completion_limit = "0";	/**< --auto-completion=limit	*/
+char *auto_completion_limit;		/**< --auto-completion=limit	*/
 int statistics = STATISTICS_STYLE_NONE;	/**< --statistics option		*/
 
 int no_order_list;			/**< 1: doesn't use order list	*/
@@ -136,6 +137,7 @@ int other_files;			/**< 1: list other files		*/
 int enable_grep = 1;			/**< 1: enable grep		*/
 int enable_idutils = 1;			/**< 1: enable idutils		*/
 int enable_xhtml = 1;			/**< 1: enable XHTML		*/
+int js_search;				/**< --js-search option		*/
 
 const char *main_func = "main";
 const char *cvsweb_url;
@@ -287,6 +289,7 @@ struct option const long_options[] = {
         {"disable-idutils", no_argument, &enable_idutils, 0},
         {"full-path", no_argument, &full_path, 1},
         {"fixed-guide",  no_argument, &fixed_guide, 1},
+        {"js-search", no_argument, &js_search, 1},
         {"map-file", no_argument, &map_file, 1},
         {"no-order-list", no_argument, &no_order_list, 1},
         {"show-position", no_argument, &show_position, 1},
@@ -688,6 +691,31 @@ makesearchindex(const char *file)
 	fputs_nl(gen_page_index_begin("SEARCH", jscode), op);
 	fputs_nl(body_begin, op);
 	fputs(makesearchpart("mains"), op);
+	fputs_nl(body_end, op);
+	fputs_nl(gen_page_end(), op);
+	fclose(op);
+	html_count++;
+}
+/**
+ * makejsresult: make the result page for the --js-search option
+ *
+ *	@param[in]	file	file name
+ */
+static void
+makejsresult(const char *file)
+{
+	FILE *op;
+
+	op = fopen(makepath(distpath, file, NULL), "w");
+	if (!op)
+		die("cannot create file '%s'.", file);
+	fputs_nl(gen_page_index_begin("Result", "<script type='text/javascript' src='" JSEARCH "/search.js'></script>\n"), op);
+	fputs_nl(body_begin, op);
+	if (insert_header)
+		fputs(gen_insert_header(TOPDIR), op);
+	fputs_nl("<div id='jsearch-result'>Please enable JavaScript to use the search form.</div>", op);
+	if (insert_footer)
+		fputs(gen_insert_footer(TOPDIR), op);
 	fputs_nl(body_end, op);
 	fputs_nl(gen_page_end(), op);
 	fclose(op);
@@ -1116,7 +1144,7 @@ main(int argc, char **argv)
 		case OPT_AUTO_COMPLETION:
 			auto_completion = 1;
 			if (optarg) {
-				if (atoi(optarg) > 0)
+				if (atoi(optarg) > 0 || !strcmp(optarg, "0"))
 					auto_completion_limit = optarg;
 				else
 					die("The option value of --auto-completion must be numeric.");
@@ -1287,8 +1315,16 @@ main(int argc, char **argv)
 	}
 	if (suggest2) {
 		Fflag = 1;				/* uses frame */
-		fflag = dynamic = 1;			/* needs a HTTP server */
+		fflag = 1;
+		if (!js_search)
+			dynamic = 1;			/* needs a HTTP server */
 		auto_completion = tree_view = 1;	/* needs javascript */
+	}
+	if (js_search) {
+		if (dynamic)
+			die("The --js-search option conflicts with the -D(--dynamic) option which needs a HTTP server.");
+		fflag = 1;
+		enable_idutils = 0;			/* not supported by the browser side */
 	}
 	if (call_file && !test("fr", call_file))
 		die("cflow file not found. '%s'", call_file);
@@ -1452,6 +1488,8 @@ main(int argc, char **argv)
 	 *       HTML/I/                 ... include file index (9)
 	 *       HTML/rebuild.sh         ... rebuild script (10)
 	 *       HTML/style.css          ... style sheet (11)
+	 *       HTML/jsearch.html       ... search result page (12)
+	 *       HTML/jsearch/           ... search engine and index (12)
 	 *------------------------------------------------------------------
 	 */
 	/* for clean up */
@@ -1474,11 +1512,23 @@ main(int argc, char **argv)
 	if (!w32) {
 		/* UNDER CONSTRUCTION */
 	}
+	if (js_search) {
+		STATIC_STRBUF(sb);
+		strbuf_clear(sb);
+		strbuf_puts(sb, JSEARCH);
+		strbuf_putc(sb, '.');
+		strbuf_puts(sb, normal_suffix);
+		action = strbuf_value(sb);
+	}
 	if (auto_completion || tree_view) {
 		STATIC_STRBUF(sb);
 		strbuf_clear(sb);
-		strbuf_puts_nl(sb, "<script type='text/javascript' src='js/jquery.js'></script>");
-		if (auto_completion)
+		if (auto_completion && js_search)
+			strbuf_sprintf(sb, "<script type='text/javascript' src='%s/search.js' data-complete='%d'></script>\n",
+				JSEARCH, auto_completion_limit ? atoi(auto_completion_limit) : JSEARCH_COMPLETION_LIMIT);
+		if (tree_view || !js_search)
+			strbuf_puts_nl(sb, "<script type='text/javascript' src='js/jquery.js'></script>");
+		if (auto_completion && !js_search)
 			loadfile(makepath(datadir, "gtags/jscode_suggest", NULL), sb);
 		if (tree_view)
 			loadfile(makepath(datadir, "gtags/jscode_treeview", NULL), sb);
@@ -1502,16 +1552,16 @@ main(int argc, char **argv)
 		if (symbol)
 			make_directory_in_distpath(SYMS);
 	}
-	if (fflag || dynamic)
+	if ((fflag || dynamic) && !js_search)
 		make_directory_in_distpath("cgi-bin");
 	if (Iflag)
 		make_directory_in_distpath("icons");
-	if (auto_completion || tree_view)
+	if ((auto_completion && !js_search) || tree_view)
 		 make_directory_in_distpath("js");
 	/*
 	 * (1) make CGI program
 	 */
-	if (fflag || dynamic) {
+	if ((fflag || dynamic) && !js_search) {
 		char cgidir[MAXPATHLEN];
 
 		snprintf(cgidir, sizeof(cgidir), "%s/cgi-bin", distpath);
@@ -1651,7 +1701,23 @@ main(int argc, char **argv)
 		snprintf(dist, sizeof(dist), "%s/style.css", distpath);
 		copyfile(src, dist);
 	}
-	if (auto_completion || tree_view) {
+	/*
+	 * (12) search engine for the browser and its index (jsearch.html and jsearch/)
+	 */
+	if (js_search) {
+		char src[MAXPATHLEN];
+		char dist[MAXPATHLEN];
+
+		message("[%s] (12) making search index for the browser ...", now());
+		tim = statistics_time_start("Time of making search index for the browser");
+		makejsindex();
+		snprintf(src, sizeof(src), "%s/gtags/jsearch.js", datadir);
+		snprintf(dist, sizeof(dist), "%s/%s/search.js", distpath, JSEARCH);
+		copyfile(src, dist);
+		makejsresult(action);			/* jsearch.html */
+		statistics_time_end(tim);
+	}
+	if ((auto_completion && !js_search) || tree_view) {
 		char src[MAXPATHLEN];
 		char dist[MAXPATHLEN];
 
@@ -1663,7 +1729,7 @@ main(int argc, char **argv)
 		copydirectory(src, dist);
 	}
 	message("[%s] Done.", now());
-	if (vflag && (fflag || dynamic || auto_completion)) {
+	if (vflag && (fflag || dynamic || auto_completion) && !js_search) {
 		message("\n[Information]\n");
 		message(" o Htags was invoked with the -f, -c, -D or --auto-completion option. You should");
 		message("   start http server so that cgi-bin/*.cgi is executed as a CGI script.");

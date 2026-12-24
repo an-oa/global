@@ -101,6 +101,7 @@ extern int other_files;
 extern int enable_grep;
 extern int enable_idutils;
 extern int enable_xhtml;
+extern int js_search;
 
 extern const char *main_func;
 extern const char *cvsweb_url;
