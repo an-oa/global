@@ -62,12 +62,31 @@ function byGlobal(q, meta) {
 	}
 	return lines.sort();
 }
+/*
+ * strbuf_fgets(), which global(1) uses to grep for a regular expression, joins
+ * a line including NUL with the next one, so that the line numbers are wrong.
+ * Files including NUL are excluded in that case.
+ */
+function comparable(q, files) {
+	if (q.type !== 'grep' || /^[A-Za-z0-9_ \t]*$/.test(q.pattern))
+		return () => true;
+	const fids = new Set(files.filter(f => {
+		if (f.hasNul === undefined)
+			f.hasNul = fs.readFileSync(path.join(process.env.GTAGSROOT || '.', f.path)).includes(0);
+		return f.hasNul;
+	}).map(f => f.fid));
+	return line => !fids.has(line.split(' ', 1)[0]);
+}
+function filterLines(result, q, files) {
+	return Array.isArray(result) ? result.filter(comparable(q, files)) : result;
+}
 async function byBrowser(q, meta, files) {
 	const lines = [];
 	try {
 		for await (const hit of engine.search(q, meta, files, () => true)) {
 			const text = hit.text !== undefined ? hit.text : await engine.sourceLine(meta, hit.file, hit.line);
-			lines.push([files[hit.file].fid, q.type === 'grep' ? '' : hit.tag, hit.line, text.trim()].join(' '));
+			/* global(1) prints a line up to NUL. */
+			lines.push([files[hit.file].fid, q.type === 'grep' ? '' : hit.tag, hit.line, text.replace(/\0[^]*/, '').trim()].join(' '));
 		}
 	} catch (e) {
 		if (/^Invalid regular/.test(e.message))
@@ -119,9 +138,10 @@ async function testFixture() {
 		}
 		return list.sort();
 	}
-	async function same(type, pattern) {
-		const q = make(type, pattern);
-		check('global ' + type + ':' + pattern, await byBrowser(q, meta, files), byGlobal(q, meta));
+	async function same(type, pattern, other = false) {
+		const q = {...make(type, pattern), other};
+		check('global ' + type + ':' + pattern, filterLines(await byBrowser(q, meta, files), q, files),
+			filterLines(byGlobal(q, meta), q, files));
 	}
 	try {
 		await project('main', {
@@ -156,6 +176,34 @@ async function testFixture() {
 		/* '.' is a character, though it is a byte in global(1). */
 		check('multibyte', await hits('grep', '^// ..$'), ['mb.c:1', 'ref.c:3', 'ref.c:4', 'ref.c:6']);
 		check('multibyte', await hits('grep', '^// ......$'), []);
+
+		/* The index must not drop lines because of a half of a surrogate pair. */
+		await project('surrogate', {'a.c': '// \u{20bb7}\n// X\u{20bb7}Y\n// XY\n// \u{1f600}\n'}, []);
+		for (const pattern of ['\u{20bb7}+', '\u{20bb7}{1}', 'X\u{20bb7}+Y', '(\u{20bb7})+', '\u{20bb7}', 'X\u{20bb7}?', '\u{1f600}+$'])
+			await same('grep', pattern);
+		check('surrogate', await hits('grep', '\u{20bb7}+'), ['a.c:1', 'a.c:2']);
+		check('surrogate', await hits('grep', '\u{20bb7}{1}'), ['a.c:1', 'a.c:2']);
+
+		/* A line including NUL must not be joined with the next one. */
+		const nul = 'x'.repeat(540) + '\nlefttoken\0righttoken\nnextline\r\n*/\nint aftermarker(void) { return 42; }\n' +
+			'int main(void) { return aftermarker(); }\n// last\0token\n';
+		await project('nul', {'a.c': '/* ' + nul, 'a.txt': '/* ' + nul}, ['-o']);
+		for (const [pattern, line, shown] of [['lefttoken', 2], ['righttoken', 2, 'lefttoken'], ['nextline$', 3, 'nextline'],
+			['int after.*42', 5, 'aftermarker'], ['last', 7], ['lefttoken.righttoken', 2, 'lefttoken']]) {
+			const q = {...make('grep', pattern), other: true};
+			const found = [];
+			for await (const hit of engine.search(q, meta, files, () => true)) {
+				found.push(files[hit.file].path + ':' + hit.line);
+				/* the destination of the link */
+				const html = fs.readFileSync(path.join('HTML/S', files[hit.file].fid + '.html'), 'latin1');
+				const target = html.split('\n').find(l => l.includes("id='L" + hit.line + "'")) || '';
+				check('destination of ' + pattern, target.includes(shown || pattern), true);
+			}
+			check('nul ' + pattern, found.sort(), ['a.c:' + line, 'a.txt:' + line]);
+			await same('grep', pattern, true);
+		}
+		for (const pattern of ['lefttokennextline', 'lefttokenrighttoken', 'lefttoken righttoken'])
+			check('nul ' + pattern, await hits('grep', pattern), []);
 
 		await project('icase', {'Widget.c': 'int w;\n'}, ['--auto-completion'], ':icase_path:');
 		check('icase_path', await engine.complete(make('path', 'widg'), 100), ['Widget.c']);
@@ -211,9 +259,10 @@ async function testFixture() {
 		count++;
 		loaded = 0;
 		const start = Date.now();
-		const actual = await byBrowser(q, meta, files);
+		const result = await byBrowser(q, meta, files);
 		const time = Date.now() - start;
-		const expected = byGlobal(q, meta);
+		const actual = filterLines(result, q, files);
+		const expected = filterLines(byGlobal(q, meta), q, files);
 		hits += expected.length;
 		if (process.env.VERBOSE)
 			console.log(JSON.stringify(q), expected.length, 'hits', loaded, 'parts', time, 'ms');

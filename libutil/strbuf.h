@@ -128,6 +128,7 @@ char *strbuf_value(STRBUF *);
 void strbuf_trim(STRBUF *);
 void strbuf_close(STRBUF *);
 char *strbuf_fgets(STRBUF *, FILE *, int);
+char *strbuf_fgetline(STRBUF *, FILE *);
 void strbuf_sprintf(STRBUF *, const char *, ...)
 	__attribute__ ((__format__ (__printf__, 2, 3)));
 void strbuf_vsprintf(STRBUF *, const char *, va_list)

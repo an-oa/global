@@ -269,9 +269,12 @@ function translate(s) {
 			throw invalid();
 		if (atomGroup && min === 0)
 			atomGroup.optional = true;
-		/* The last character may be omitted. */
+		/*
+		 * The last character may be omitted. A half of a surrogate pair
+		 * must not be left, since it cannot be converted into UTF-8.
+		 */
 		if (groups.length === 0)
-			run = run.slice(0, -1);
+			run = run.replace(/(?:[\ud800-\udbff][\udc00-\udfff]|[^])$/, '');
 		flush();
 		if (quantified) {
 			/* 'a+?' has a different meaning in JavaScript. */

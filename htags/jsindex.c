@@ -254,16 +254,18 @@ utf8_length(const unsigned char *s)
 	return n;
 }
 /*
- * put_utf8: append a string as valid UTF-8.
+ * put_utf8_withlen: append a string as valid UTF-8.
  *
  * A byte which is invalid as UTF-8 is assumed to be ISO-8859-1.
  */
 static void
-put_utf8(STRBUF *sb, const char *string)
+put_utf8_withlen(STRBUF *sb, const char *string, size_t len)
 {
 	const unsigned char *s = (const unsigned char *)string;
+	const unsigned char *end = s + len;
 
-	while (*s) {
+	/* utf8_length() doesn't go over the terminating NUL. */
+	while (s < end) {
 		int n = utf8_length(s);
 
 		if (n == 0) {
@@ -277,6 +279,11 @@ put_utf8(STRBUF *sb, const char *string)
 			}
 		}
 	}
+}
+static void
+put_utf8(STRBUF *sb, const char *string)
+{
+	put_utf8_withlen(sb, string, strlen(string));
 }
 /*----------------------------------------------------------------------*/
 /* Trigram index							*/
@@ -536,12 +543,13 @@ add_text(STRBUF *dir, const char *path, int file)
 	if (ip == NULL) {
 		warning("cannot open file '%s'. Not indexed.", path);
 	} else {
-		while ((line = strbuf_fgets(ib, ip, STRBUF_NOCRLF)) != NULL) {
+		/* The line number must be the same as that of the anchors. */
+		while ((line = strbuf_fgetline(ib, ip)) != NULL) {
 			size_t start = strbuf_getlen(sb);
 			size_t block = (text_size + start) / TEXT_BLOCK_SIZE;
 
 			lineno++;
-			put_utf8(sb, line);
+			put_utf8_withlen(sb, line, strbuf_getlen(ib));
 			/* A line belongs to the block in which it starts. */
 			add_line_trigrams(strbuf_value(sb) + start, strbuf_getlen(sb) - start,
 				text_parts * TEXT_BLOCKS + (int)block);

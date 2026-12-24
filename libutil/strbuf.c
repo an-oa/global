@@ -386,6 +386,29 @@ strbuf_fgets(STRBUF *sb, FILE *ip, int flags)
 	return sb->sbuf;
 }
 /*
+ * strbuf_fgetline: read a line which may include NUL characters
+ *
+ *	@param[in]	sb	string buffer
+ *	@param[in]	ip	input stream
+ *	@return		record buffer (NULL at end of file)
+ *
+ * Unlike strbuf_fgets(), a line ends only at the newline. The length of the
+ * line should be taken by strbuf_getlen(). The last '\n' and '\r' are removed.
+ */
+char *
+strbuf_fgetline(STRBUF *sb, FILE *ip)
+{
+	int c;
+
+	strbuf_reset(sb);
+	if ((c = getc(ip)) == EOF)
+		return NULL;
+	for (; c != EOF && c != '\n'; c = getc(ip))
+		strbuf_putc(sb, c);
+	strbuf_unputc(sb, '\r');
+	return strbuf_value(sb);
+}
+/*
  * strbuf_sprintf: do sprintf into string buffer.
  *
  *	@param[in,out]	sb	STRBUF structure
