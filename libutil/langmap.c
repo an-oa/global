@@ -2,7 +2,7 @@
  * Copyright (c) 2002, 2004, 2005, 2008, 2015, 2016, 2017
  *	Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -226,7 +226,7 @@ trim_langmap(const char *map)
 /**
  * decide language of the suffix.
  *
- * 		Though '*.h' files are shared by C and C++, GLOBAL treats them
+ * 		Though '*.h' files are shared by C and C++, Global treats them
  * 		as C source files by default. If you set an environment variable
  *		'GTAGSFORCECPP' then C++ parser will be invoked.
  */
@@ -236,7 +236,7 @@ decide_lang(const char *suffix)
 	const char *lang, *list, *tail;
 
 	/*
-	 * Though '*.h' files are shared by C and C++, GLOBAL treats them
+	 * Though '*.h' files are shared by C and C++, Global treats them
 	 * as C source files by default. If you set an environment variable
 	 * 'GTAGS_FORCECPP' then C++ parser will be invoked.
 	 */
@@ -270,7 +270,7 @@ decide_lang_path(const char *path)
 	if (basename)
 		basename++;
 	/*
-	 * Though '*.h' files are shared by C and C++, GLOBAL treats them
+	 * Though '*.h' files are shared by C and C++, Global treats them
 	 * as C source files by default. If you set an environment variable
 	 * 'GTAGS_FORCECPP' then C++ parser will be invoked.
 	 */

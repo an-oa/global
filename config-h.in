@@ -355,6 +355,9 @@
 /* Define if you use DB1.85 compatible API. */
 #undef USE_DB185_COMPAT
 
+/* Define to 1 if you need fts support. */
+#undef USE_FTS
+
 /* Use Ncurses? */
 #undef USE_NCURSES
 

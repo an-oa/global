@@ -3,7 +3,7 @@
  *	2014, 2015
  *	Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -509,6 +509,10 @@ getconfs(const char *name, STRBUF *result)
 		} else if (!strcmp(name, "libdir")) {
 			if (sb)
 				strbuf_puts(sb, LIBDIR);
+			exist = 1;
+		} else if (!strcmp(name, "libexecdir")) {
+			if (sb)
+				strbuf_puts(sb, LIBEXECDIR);
 			exist = 1;
 		} else if (!strcmp(name, "localstatedir")) {
 			if (sb)

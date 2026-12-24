@@ -7,7 +7,7 @@
 " ---------------------
 " Copyright (c) 2010, 2011, 2018 Tama Communications Corporation
 "
-" This file is part of GNU GLOBAL.
+" This file is part of GNU Global.
 "
 " This program is free software: you can redistribute it and/or modify
 " it under the terms of the GNU General Public License as published by
@@ -24,13 +24,13 @@
 "
 " Overview
 " --------
-" The gtags-cscope.vim plugin script integrates the GNU GLOBAL source code tagging system
+" The gtags-cscope.vim plugin script integrates the GNU Global source code tagging system
 " with Vim using cscope interface.
 "
 " Installation
 " ------------
 " Drop the file in your plugin directory or source it from your vimrc.
-" To use this script, you need the GNU GLOBAL-5.8 or later installed
+" To use this script, you need the GNU Global-5.8 or later installed
 " in your machine.
 "
 " Usage

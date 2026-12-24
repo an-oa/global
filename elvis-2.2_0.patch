@@ -33,7 +33,7 @@ diff -c elvis-2.2_0-org/tag.c elvis-2.2_0/tag.c
    */
   TAG *taglist;
   
-+ /* For GNU GLOBAL */
++ /* For GNU Global */
 + TAG *taglast;
 + int usegtags;
 + 

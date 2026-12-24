@@ -58,10 +58,14 @@ const char *help_const = "Options:\n\
        This option implies the -i option.\n\
 --skip-unreadable\n\
        Skip unreadable files.\n\
+       This option was deprecated. Any file that cannot be read is skipped\n\
+       with a warning message, regardless of whether this option is used.\n\
 --skip-symlink [=type]\n\
        Skip symbolic links. If type is 'f' then skip only symbolic links for\n\
        file, else if 'd' then skip only symbolic links for directory.\n\
        The default value of type is 'a' (all symbolic links).\n\
+       If you configure this program with --with-fts, the type value is\n\
+       ignored, and always treated as if 'a' were specified.\n\
 --sqlite3\n\
        Use Sqlite 3 API to make tag files. By default, BSD/DB 1.85 API is used.\n\
        To use this option, you need to invoke configure script with\n\
@@ -80,5 +84,5 @@ dbpath\n\
        The directory in which tag files are generated.\n\
        The default is the current directory.\n\
 See also:\n\
-       GNU GLOBAL web site: http://www.gnu.org/software/global/\n\
+       GNU Global web site: http://www.gnu.org/software/global/\n\
 ";

@@ -23,8 +23,8 @@ File: global.info,  Node: Top,  Next: Introduction,  Up: (dir)
 GNU Global source code tagging system
 *************************************
 
-This manual documents version 6.6.15 of the GNU Global source code
-tagging system.
+This manual documents version 6.7 of the GNU Global source code tagging
+system.
 
 * Menu:
 
@@ -2087,11 +2087,15 @@ The following options are available:
      added, updated or deleted, and there is no change in other files.
      This option implies the ‘-i’ option.
 ‘--skip-unreadable’
-     Skip unreadable files.
+     Skip unreadable files.  This option was deprecated.  Any file that
+     cannot be read is skipped with a warning message, regardless of
+     whether this option is used.
 ‘--skip-symlink’ [=type]
      Skip symbolic links.  If type is 'f' then skip only symbolic links
      for file, else if 'd' then skip only symbolic links for directory.
-     The default value of type is 'a' (all symbolic links).
+     The default value of type is 'a' (all symbolic links).  If you
+     configure this program with -with-fts, the type value is ignored,
+     and always treated as if 'a' were specified.
 ‘--sqlite3’
      Use Sqlite 3 API to make tag files.  By default, BSD/DB 1.85 API is
      used.  To use this option, you need to invoke configure script with
@@ -3340,6 +3344,7 @@ script.
 bindir
 datadir
 libdir
+libexecdir
 localstatedir
 sysconfdir
 
@@ -3854,58 +3859,58 @@ Option Index
 
 Tag Table:
 Node: Top781
-Node: Introduction1426
-Node: Command line4135
-Node: Preparation4557
-Node: Basic usage5885
-Node: Applied usage10898
-Node: Applications15877
-Node: GloBash16582
-Node: Features(globash)16917
-Node: Preparation(globash)17265
-Node: Usage(globash)18328
-Node: Less viewer24341
-Node: Features(Less)24727
-Node: Preparation(Less)24959
-Node: Usage(Less)25320
-Node: Nvi-1.81.5 editor27884
-Node: Features(Nvi-1.81.5)28280
-Node: Preparation(Nvi-1.81.5)28541
-Node: Usage(Nvi-1.81.5)29301
-Node: Elvis editor31238
-Node: Features(Elvis)31699
-Node: Preparation(Elvis)31908
-Node: Usage(Elvis)32316
-Node: Vim editor35375
-Node: Features(Vim)35741
-Node: Preparation(Vim)36206
-Node: Usage(Vim)36562
-Node: Emacs editor40504
-Node: Features(Emacs)40904
-Node: Preparation(Emacs)41244
-Node: Usage(Emacs)42510
-Node: Gtags-cscope45899
-Node: Web browser46697
-Node: Features(browser)47076
-Node: Preparation(browser)47567
-Node: Usage(browser)48766
-Node: Doxygen documentation system49527
-Node: Other topics50251
-Node: Configuration50566
-Node: Plug-in51282
-Node: Incremental updating52206
-Node: Reference53394
-Node: global54096
-Node: gtags68381
-Node: htags79674
-Node: htags-server91736
-Node: gozilla94006
-Node: gtags-cscope96826
-Node: globash108660
-Node: gtags.conf109899
-Node: Copying This Manual113846
-Node: GNU Free Documentation License114083
-Node: Index136477
+Node: Introduction1423
+Node: Command line4132
+Node: Preparation4554
+Node: Basic usage5882
+Node: Applied usage10895
+Node: Applications15874
+Node: GloBash16579
+Node: Features(globash)16914
+Node: Preparation(globash)17262
+Node: Usage(globash)18325
+Node: Less viewer24338
+Node: Features(Less)24724
+Node: Preparation(Less)24956
+Node: Usage(Less)25317
+Node: Nvi-1.81.5 editor27881
+Node: Features(Nvi-1.81.5)28277
+Node: Preparation(Nvi-1.81.5)28538
+Node: Usage(Nvi-1.81.5)29298
+Node: Elvis editor31235
+Node: Features(Elvis)31696
+Node: Preparation(Elvis)31905
+Node: Usage(Elvis)32313
+Node: Vim editor35372
+Node: Features(Vim)35738
+Node: Preparation(Vim)36203
+Node: Usage(Vim)36559
+Node: Emacs editor40501
+Node: Features(Emacs)40901
+Node: Preparation(Emacs)41241
+Node: Usage(Emacs)42507
+Node: Gtags-cscope45896
+Node: Web browser46694
+Node: Features(browser)47073
+Node: Preparation(browser)47564
+Node: Usage(browser)48763
+Node: Doxygen documentation system49524
+Node: Other topics50248
+Node: Configuration50563
+Node: Plug-in51279
+Node: Incremental updating52203
+Node: Reference53391
+Node: global54093
+Node: gtags68378
+Node: htags79947
+Node: htags-server92009
+Node: gozilla94279
+Node: gtags-cscope97099
+Node: globash108933
+Node: gtags.conf110172
+Node: Copying This Manual114130
+Node: GNU Free Documentation License114367
+Node: Index136761
 
 End Tag Table
 

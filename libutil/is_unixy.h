@@ -3,7 +3,7 @@
  *
  * Contributed by Jason Hood <jadoxa@yahoo.com.au>, 2001.
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

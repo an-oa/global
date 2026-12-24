@@ -2,7 +2,7 @@
 #
 # Copyright (c) 2001, 2003, 2012 Tama Communications Corporation
 #
-# This file is part of GNU GLOBAL.
+# This file is part of GNU Global.
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -33,7 +33,7 @@ echo "- File existent checking..."
 for f in `echo $file`; do
 	if [ ! -f $f ]; then
 		echo "*** File '$f' not found."
-		echo "You must execute this command at the root of GLOBAL source directory."
+		echo "You must execute this command at the root of Global source directory."
 		exit 1
 	fi
 	echo "+ $f"

@@ -99,11 +99,15 @@ This option implies the \fB-i\fP option.
 .TP
 \fB--skip-unreadable\fP
 Skip unreadable files.
+This option was deprecated. Any file that cannot be read is skipped
+with a warning message, regardless of whether this option is used.
 .TP
 \fB--skip-symlink\fP [=\fItype\fP]
 Skip symbolic links. If \fItype\fP is 'f' then skip only symbolic links for
 file, else if 'd' then skip only symbolic links for directory.
 The default value of \fItype\fP is 'a' (all symbolic links).
+If you configure this program with --with-fts, the \fItype\fP value is
+ignored, and always treated as if 'a' were specified.
 .TP
 \fB--sqlite3\fP
 Use Sqlite 3 API to make tag files. By default, BSD/DB 1.85 API is used.

@@ -3,7 +3,7 @@
  *	2009, 2011, 2012, 2014, 2015, 2016, 2017, 2018, 2020
  * Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -109,7 +109,6 @@ extern int debug;
 static const int allow_blank = 1;
 static const int check_looplink = 1;
 static int accept_dotfiles = 0;
-static int skip_unreadable = 0;
 static int find_explain = 0;
 static int skip_symlink = 0;
 /**
@@ -614,8 +613,6 @@ getdirs(const char *dir, STRBUF *sb)
 			continue;
 		}
 		if (access(makepath(dir, dp->d_name, NULL), R_OK) < 0) {
-			if (!skip_unreadable)
-				die("cannot read file '%s'.", trimpath(dp->d_name));
 			warning("cannot read '%s'. ignored.", trimpath(dp->d_name));
 			continue;
 		}
@@ -664,14 +661,6 @@ void
 set_accept_dotfiles(void)
 {
 	accept_dotfiles = 1;
-}
-/**
- * set_skip_unreadable: make find to ignore unreadable files.
- */
-void
-set_skip_unreadable(void)
-{
-	skip_unreadable = 1;
 }
 /**
  * set_skip_symlink: set rules for symbolic links.
@@ -839,7 +828,7 @@ find_read_filelist(void)
 		}
 		path = buf;
 		/*
-		 * Now GLOBAL can treat the path which includes blanks.
+		 * Now Global can treat the path which includes blanks.
 		 * This message is obsoleted.
 		 */
 		if (!allow_blank && locatestring(path, " ", MATCH_LAST)) {
@@ -900,7 +889,7 @@ find_read_traverse(void)
 					continue;
 				}
 				/*
-				 * Now GLOBAL can treat the path which includes blanks.
+				 * Now Global can treat the path which includes blanks.
 				 * This message is obsoleted.
 				 */
 				if (!allow_blank && locatestring(path, " ", MATCH_FIRST)) {

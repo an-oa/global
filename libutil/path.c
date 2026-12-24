@@ -6,7 +6,7 @@
  * Contributed by Jason Hood <jadoxa@yahoo.com.au>, 2001.
  # #endif
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -44,6 +44,7 @@
 #endif
 
 #include "gparam.h"
+#include "locatestring.h"
 #include "path.h"
 #include "strbuf.h"
 #include "strlimcpy.h"
@@ -268,6 +269,30 @@ trimpath(const char *path)
 	if (*path == '.' && *(path + 1) == '/')
 		path += 2;
 	return path;
+}
+/**
+ * regularrize: regularrize path name
+ */
+const char *
+regularrize(const char *path, const char *cwd)
+{
+	static char regular_path_name[MAXPATHLEN];
+
+	if (isabspath(path)) {
+		char *q = locatestring(path, cwd, MATCH_AT_FIRST);
+
+		if (q && *q == '/')
+			snprintf(regular_path_name, MAXPATHLEN, "./%s", q + 1);
+		else
+			return NULL;
+
+	} else {
+		if (path[0] == '.' && path[1] == '/')
+			snprintf(regular_path_name, MAXPATHLEN, "%s", path);
+		else
+			snprintf(regular_path_name, MAXPATHLEN, "./%s", path);
+	}
+	return regular_path_name;
 }
 /**
  * get the current directory

@@ -1,12 +1,12 @@
 dnl
-dnl Configuration script for GLOBAL.
+dnl Configuration script for Global.
 dnl Process this file with autoconf to produce a configure script.
 dnl
 dnl Copyright (c) 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2008, 2010,
 dnl	2011, 2012, 2013, 2014, 2015, 2016
 dnl	Tama Communications Corporation
 dnl
-dnl This file is part of GNU GLOBAL.
+dnl This file is part of GNU Global.
 dnl
 dnl This program is free software: you can redistribute it and/or modify
 dnl it under the terms of the GNU General Public License as published by
@@ -21,7 +21,7 @@ dnl
 dnl You should have received a copy of the GNU General Public License
 dnl along with this program.  If not, see <http://www.gnu.org/licenses/>.
 dnl
-AC_INIT([GNU Global],[6.6.15])
+AC_INIT([GNU Global],[6.7])
 AC_DEFINE(COPYRIGHT_YEAR,["1996-2026"],[Copyright Year])
 AC_CONFIG_SRCDIR(global/global.c)
 AC_CONFIG_HEADERS([config.h:config-h.in])
@@ -189,7 +189,7 @@ AM_CPPFLAGS='-I$(top_srcdir)/libparser $(LTDLINCL) -I$(top_srcdir)/libutil -I$(t
 DBLIBRARY='../libdb/libglodb.a'
 
 dnl
-dnl This option is for debugging GLOBAL. Not for normal use.
+dnl This option is for debugging Global. Not for normal use.
 dnl
 AC_ARG_WITH(db185-compat,
 [  --with-db185-compat[[=DIR]] use DB1.85 compatible API included in DB2 or later ],
@@ -390,6 +390,23 @@ AC_ARG_WITH(posix-sort,
 ])
 AC_DEFINE_UNQUOTED(POSIX_SORT, "$POSIX_SORT", [POSIX sort program.])
 AC_SUBST(POSIX_SORT)
+
+dnl
+dnl for fts support
+dnl
+dnl Fts is available on BSD and GNU systems but is not defined by POSIX.
+dnl
+AC_MSG_CHECKING(for fts support)
+AC_ARG_WITH(fts,
+[  --with-fts              use BSD fts API ],
+[
+	AC_DEFINE(USE_FTS, 1, [Define to 1 if you need fts support.])
+	AM_CONDITIONAL(USE_FTS, true)
+	AC_MSG_RESULT([yes])
+],[
+	AM_CONDITIONAL(USE_FTS, false)
+        AC_MSG_RESULT(no)
+])
 
 AC_SUBST(AM_CPPFLAGS)
 AC_SUBST(LDADD)

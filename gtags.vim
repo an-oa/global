@@ -8,7 +8,7 @@
 " Copyright (c) 2004, 2008, 2010, 2011, 2012, 2014, 2015, 2019
 " Tama Communications Corporation
 "
-" This file is part of GNU GLOBAL.
+" This file is part of GNU Global.
 "
 " This program is free software: you can redistribute it and/or modify
 " it under the terms of the GNU General Public License as published by
@@ -25,13 +25,13 @@
 "
 " Overview
 " --------
-" The gtags.vim plug-in script integrates the GNU GLOBAL source code tagging system
+" The gtags.vim plug-in script integrates the GNU Global source code tagging system
 " with Vim. About the details, see http://www.gnu.org/software/global/.
 "
 " Installation
 " ------------
 " Drop the file in your plug-in directory or source it from your vimrc.
-" To use this script, you need GLOBAL-6.0 or later installed in your machine.
+" To use this script, you need Global-6.0 or later installed in your machine.
 "
 " Usage
 " -----
@@ -183,7 +183,7 @@
 "
 "	% vim '+Gtags main'
 "
-" Also see the chapter of 'vim editor' of the on-line manual of GLOBAL.
+" Also see the chapter of 'vim editor' of the on-line manual of Global.
 "
 "	% info global
 "
@@ -431,7 +431,7 @@ function! s:ExecLoad(option, long_option, pattern, flags)
     if v:shell_error != 0
         if v:shell_error != 0
             if v:shell_error == 2
-                call s:Error('invalid arguments. please use the latest GLOBAL.')
+                call s:Error('invalid arguments. please use the latest Global.')
             elseif v:shell_error == 3
                 call s:Error('GTAGS not found.')
             else

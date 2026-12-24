@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# globash - a special shell for GLOBAL using GNU bash.
+# globash - a special shell for Global using GNU bash.
 #
 # Copyright (c) 2010 Tama Communications Corporation
 #
-# This file is part of GNU GLOBAL.
+# This file is part of GNU Global.
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -66,7 +66,7 @@ if [ ! -d "$GHOME" ]; then
 	$ECHO
 	$ECHO "___________________________________________"
 	$ECHO "|      |  |  |     |  _  |     |     |  |  |"
-	$ECHO "|  |___|  |  |  |  |    _|  |  |  ---|  |  |    A special shell for GLOBAL"
+	$ECHO "|  |___|  |  |  |  |    _|  |  |  ---|  |  |    A special shell for Global"
 	$ECHO "|  |   |  |  |  |  |     |     |     |     |"
 	$ECHO "|  ~~  |   ~~|     |  ~  |  |  |---  |  |  |          using GNU bash"
 	$ECHO "___________________________________________|"
