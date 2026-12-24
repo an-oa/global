@@ -869,17 +869,11 @@ src2html(const char *src, const char *html, int notsource)
          */
         if (notsource) {
 		STRBUF *sb = strbuf_open(0);
-		char *_;
+		const char *_;
 
 		fputs_nl(verbatim_begin, out);
 		last_lineno = 0;
-		while ((_ = strbuf_fgetline(sb, in)) != NULL) {
-			char *p, *end = _ + strbuf_getlen(sb);
-
-			/* NUL is not allowed in HTML. */
-			for (p = _; p < end; p++)
-				if (*p == '\0')
-					*p = ' ';
+		while ((_ = strbuf_fgetline(sb, in, STRBUF_NOCRLF)) != NULL) {
 			fputs(gen_name_number(++last_lineno), out);
 			detab_replacing(out, _, HTML_quoting);
 		}

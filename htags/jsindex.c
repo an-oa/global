@@ -544,7 +544,7 @@ add_text(STRBUF *dir, const char *path, int file)
 		warning("cannot open file '%s'. Not indexed.", path);
 	} else {
 		/* The line number must be the same as that of the anchors. */
-		while ((line = strbuf_fgetline(ib, ip)) != NULL) {
+		while ((line = strbuf_fgetline(ib, ip, STRBUF_NOCRLF|STRBUF_KEEPNUL)) != NULL) {
 			size_t start = strbuf_getlen(sb);
 			size_t block = (text_size + start) / TEXT_BLOCK_SIZE;
 

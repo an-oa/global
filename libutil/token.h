@@ -38,7 +38,7 @@ extern int continued_line;
 
 #define nextchar() \
 	(cp == NULL ? \
-		((sp = cp = strbuf_fgets(ib, ip, STRBUF_NOCRLF)) == NULL ? \
+		((sp = cp = strbuf_fgetline(ib, ip, STRBUF_NOCRLF)) == NULL ? \
 			EOF : \
 			(lineno++, *cp == 0 ? \
 				(lp = cp, cp = NULL, continued_line = 0, '\n') : \

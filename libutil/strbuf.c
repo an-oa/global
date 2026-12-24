@@ -386,26 +386,35 @@ strbuf_fgets(STRBUF *sb, FILE *ip, int flags)
 	return sb->sbuf;
 }
 /*
- * strbuf_fgetline: read a line which may include NUL characters
+ * strbuf_fgetline: read a line of a text file which may include NUL
  *
  *	@param[in]	sb	string buffer
  *	@param[in]	ip	input stream
- *	@return		record buffer (NULL at end of file)
+ *	@param[in]	flags	flags
+ *			STRBUF_NOCRLF:	remove last '\n' and/or '\r' if exist.
+ *			STRBUF_APPEND:	append next line to existing data
+ *			STRBUF_KEEPNUL:	don't replace NUL with a blank
+ *	@return		line buffer (NULL at end of file)
  *
- * Unlike strbuf_fgets(), a line ends only at the newline. The length of the
- * line should be taken by strbuf_getlen(). The last '\n' and '\r' are removed.
+ * Though strbuf_fgets() joins a line including NUL with the next one, this
+ * function always ends a line at the newline, so that line numbers are right.
+ * NUL is replaced with a blank, so that the line can be treated as a string.
  */
 char *
-strbuf_fgetline(STRBUF *sb, FILE *ip)
+strbuf_fgetline(STRBUF *sb, FILE *ip, int flags)
 {
 	int c;
 
-	strbuf_reset(sb);
+	if (!(flags & STRBUF_APPEND))
+		strbuf_reset(sb);
 	if ((c = getc(ip)) == EOF)
 		return NULL;
 	for (; c != EOF && c != '\n'; c = getc(ip))
+		strbuf_putc(sb, c == '\0' && !(flags & STRBUF_KEEPNUL) ? ' ' : c);
+	if (flags & STRBUF_NOCRLF)
+		strbuf_unputc(sb, '\r');
+	else if (c == '\n')
 		strbuf_putc(sb, c);
-	strbuf_unputc(sb, '\r');
 	return strbuf_value(sb);
 }
 /*

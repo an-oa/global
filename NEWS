@@ -29,6 +29,13 @@ o htags(1): New option: --js-search
   $ htags --suggest2 --js-search
   $ firefox HTML/index.html
 
+[FIXED BUGS]
+o gtags(1), global(1), htags(1): Line numbers after a NUL character were wrong,
+  since the line was joined with the next one. NUL is now treated as a blank.
+  You need to remake tag files of projects which have such files.
+o htags(1): The last line of a source file was not displayed if it didn't end
+  with a newline.
+
 Version 6.6.15 -  June 15, 2026
 
 [INCOMPATIBLE CHANGES]

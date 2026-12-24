@@ -195,7 +195,7 @@ put_compact_format(CONVERT *cv, GTP *gtp, const char *root, int flags)
 			}
 			if (last_lineno != n && fp) {
 				while (cur_lineno < n) {
-					if (!(src = strbuf_fgets(ib, fp, STRBUF_NOCRLF))) {
+					if (!(src = strbuf_fgetline(ib, fp, STRBUF_NOCRLF))) {
 						src = "";
 						fclose(fp);
 						fp = NULL;
@@ -223,7 +223,7 @@ put_compact_format(CONVERT *cv, GTP *gtp, const char *root, int flags)
 				continue;
 			if (last_lineno != n && fp) {
 				while (cur_lineno < n) {
-					if (!(src = strbuf_fgets(ib, fp, STRBUF_NOCRLF))) {
+					if (!(src = strbuf_fgetline(ib, fp, STRBUF_NOCRLF))) {
 						src = "";
 						fclose(fp);
 						fp = NULL;
