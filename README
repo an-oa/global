@@ -34,6 +34,37 @@ environments. It supports C, Yacc, Java, PHP4 and assembly source code.
 
 	Please see 'INSTALL'.
 
+	[Note]  If you got the source code by 'git clone', please execute the
+		following command once before 'configure':
+
+			$ sh touch-generated.sh
+
+		Git doesn't keep time stamps of files. Without this command,
+		make(1) may try to remake the generated files, and stop with a
+		message like "'aclocal-1.18' is missing on your system."
+		In that case, please do the following:
+
+		1. Execute 'git status'. If generated files (configure,
+		   doc/global.info, etc.) were modified unexpectedly, restore
+		   them by 'git restore <file>'.
+		2. Execute 'sh touch-generated.sh'.
+		3. Retry 'configure' and 'make'.
+
+		The same thing may occur after 'git pull' or 'git switch'.
+
+		'gtags.conf' and 'plugin-factory/pygments_parser.py' are
+		exceptions. They are always modified when you execute
+		'configure' in the source directory, since the path of ctags
+		in your system is written to them. Please don't restore them
+		before 'make install'.
+		You can avoid this modification by building in another
+		directory:
+
+			$ mkdir ../global-build
+			$ cd ../global-build
+			$ ../global/configure
+			$ make
+
 * Documentation
 
 	Please see 'doc/global.texi'(texinfo format) to know how to use Global.
