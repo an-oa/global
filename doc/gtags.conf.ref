@@ -91,6 +91,7 @@ script.@*
 bindir@*
 datadir@*
 libdir@*
+libexecdir@*
 localstatedir@*
 sysconfdir@*
 @unnumberedsubsec ENVIRONMENT

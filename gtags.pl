@@ -3,7 +3,7 @@
 #
 # Copyright (c) 2001, 2002, 2008, 2010 Tama Communications Corporation
 #
-# This file is part of GNU GLOBAL.
+# This file is part of GNU Global.
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -50,7 +50,7 @@
 # ab goz perl gozilla
 
 #
-# You need this version of GLOBAL.
+# You need this version of Global.
 #
 my($supported_version) = '5.7';
 #
@@ -89,7 +89,7 @@ if ($command) {
     }
 }
 if ($error) {
-    $error .= " Required GLOBAL-${supported_version} or later.";
+    $error .= " Required Global-${supported_version} or later.";
 }
 sub main::tag {
     my $tagq, $tag;

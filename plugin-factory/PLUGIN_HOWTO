@@ -1,6 +1,6 @@
 ___________________________________
 |      |  |  |     |  _  |     |  |
-|  |___|  |  |  |  |    _|  |  |  |    GNU GLOBAL source code tag system
+|  |___|  |  |  |  |    _|  |  |  |    GNU Global source code tag system
 |  |   |  |  |  |  |     |     |  |
 |  ~~  |   ~~|     |  ~  |  |  |   ~~|          for all hackers.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -16,7 +16,7 @@ ___________________________________
 
                 ----------------------------------
 
-Plugin-factory directory ('plugin-factory/' in the GLOBAL package) is a factory
+Plugin-factory directory ('plugin-factory/' in the Global package) is a factory
 of plug-in parser. It has three plug-in parsers which are installed into the
 system by default.
 
@@ -64,7 +64,7 @@ o write a tag to GRTAGS
 
 Note: 
 o Gtags always makes 'GRTAGS' file even if you don't use PARSER_REF_SYM.
-o You can write a plug-in parser independently with GLOBAL except for 'parser.h'.
+o You can write a plug-in parser independently with Global except for 'parser.h'.
   Plug-in factory is supplied only for your convenience.
 
 [build and install]
@@ -82,7 +82,7 @@ and is installed to /usr/local/lib/gtags by default.
 
 To use this parser, please do like follows:
 
-        [Installation of GLOBAL]
+        [Installation of Global]
 
         It assumed that ctags command is installed in '/usr/local/bin'.
 
@@ -92,7 +92,7 @@ To use this parser, please do like follows:
 
         [Executing of gtags]
 
-        It assumed that GLOBAL is installed in '/usr/local' which is the default.
+        It assumed that Global is installed in '/usr/local' which is the default.
 
         $ export GTAGSCONF=/usr/local/share/gtags/gtags.conf
         $ export GTAGSLABEL=ctags

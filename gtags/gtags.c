@@ -3,7 +3,7 @@
  *	2009, 2010, 2012, 2014, 2015, 2016, 2018, 2020
  *	Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -85,7 +85,6 @@ int vflag;					/**< verbose mode */
 int show_version;
 int show_help;
 int show_config;
-int skip_unreadable;
 int skip_symlink;
 int accept_dotfiles;
 char *gtagsconf;
@@ -311,7 +310,11 @@ main(int argc, char **argv)
 			accept_dotfiles = 1;
 			break;
 		case OPT_SKIP_UNREADABLE:
-			skip_unreadable = 1;
+			/*
+			 * This option has been removed, but it does not cause
+			 * an error in order to maintain compatibility.
+			 * All unreadable files will be skipped.
+			 */
 			break;
 		case OPT_GTAGSSKIP_SYMLINK:
 			skip_symlink = SKIP_SYMLINK_FOR_ALL;
@@ -527,8 +530,6 @@ main(int argc, char **argv)
 	 */
 	if (accept_dotfiles)
 		set_accept_dotfiles();
-	if (skip_unreadable)
-		set_skip_unreadable();
 	if (vflag) {
 		const char *config_path = getconfigpath();
 		const char *config_label = getconfiglabel();

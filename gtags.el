@@ -6,7 +6,7 @@
 ;;		2011, 2012, 2013, 2021
 ;;	Tama Communications Corporation
 ;;
-;; This file is part of GNU GLOBAL.
+;; This file is part of GNU Global.
 ;;
 ;; This program is free software: you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by
@@ -22,7 +22,7 @@
 ;; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ;;
 
-;; GLOBAL home page is at: http://www.gnu.org/software/global/
+;; Global home page is at: http://www.gnu.org/software/global/
 ;; Author: Tama Communications Corporation
 ;; Version: 4.0
 ;; Keywords: tools
@@ -110,7 +110,7 @@
 ;;; Customizing gtags-mode
 ;;;
 (defgroup gtags nil
-  "Minor mode for GLOBAL source code tagging system."
+  "Minor mode for Global source code tagging system."
   :group 'tools
   :prefix "gtags-")
 
@@ -869,7 +869,7 @@
 
 ;;;###autoload
 (defun gtags-mode (&optional forces)
-  "Toggle Gtags mode, a minor mode for browsing source code using GLOBAL.
+  "Toggle Gtags mode, a minor mode for browsing source code using Global.
 
 Specify the root directory of project.
 	\\[gtags-visit-rootdir]

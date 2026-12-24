@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2004, 2005, 2008, 2010, 2011 Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -325,7 +325,7 @@ gen_page_generic_begin(const char *title, int place, int use_frameset, const cha
 	strbuf_puts(sb, title);
 	strbuf_puts_nl(sb, html_title_end);
 	strbuf_sprintf(sb, "<meta name='robots' content='noindex,nofollow'%s>\n", empty_element);
-	strbuf_sprintf(sb, "<meta name='generator' content='GLOBAL-%s'%s>\n", get_version(), empty_element);
+	strbuf_sprintf(sb, "<meta name='generator' content='Global-%s'%s>\n", get_version(), empty_element);
 	if (enable_xhtml) {
 		strbuf_sprintf(sb, "<meta http-equiv='Content-Style-Type' content='text/css'%s>\n", empty_element);
 		strbuf_sprintf(sb, "<link rel='stylesheet' type='text/css' href='%sstyle.css'%s>\n", dir, empty_element);

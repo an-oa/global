@@ -2,7 +2,7 @@
  * Copyright (c) 1997, 1998, 1999, 2000, 2001, 2002, 2005, 2006, 2019
  *	Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -79,8 +79,8 @@ compare_nearpath(const void *s1, const void *s2)
  *
  * [History of format version]
  *
- * GLOBAL-4.8.7		no idea about format version.
- * GLOBAL-5.0		understand format version.
+ * Global-4.8.7		no idea about format version.
+ * Global-5.0		understand format version.
  *			support format version 2.
  *
  * - Format version 1
@@ -144,7 +144,7 @@ gpath_open(const char *dbpath, int mode)
 		_startkey = _nextkey = atoi(path);
 		format_version = dbop_getversion(dbop);
 		if (format_version > support_version)
-			die("GPATH seems new format. Please install the latest GLOBAL.");
+			die("GPATH seems new format. Please install the latest Global.");
 		else if (format_version < support_version)
                         die("GPATH seems older format. Please remake tag files."); 
 	}
@@ -394,7 +394,7 @@ gfind_open(const char *dbpath, const char *local, int target, int flags)
 	gfind->path_array = NULL;
 	gfind->version = dbop_getversion(gfind->dbop);
 	if (gfind->version > support_version)
-		die("GPATH seems new format. Please install the latest GLOBAL.");
+		die("GPATH seems new format. Please install the latest Global.");
 	else if (gfind->version < support_version)
 		die("GPATH seems older format. Please remake tag files."); 
 	/*

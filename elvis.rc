@@ -1,5 +1,5 @@
 "
-" An example of .elvisrc for GLOBAL.
+" An example of .elvisrc for Global.
 "
 set tagprg="elvis-global $1"
 alias gtagscontext {

@@ -22,5 +22,5 @@ file\n\
 --version\n\
        Show version number.\n\
 See also:\n\
-       GNU GLOBAL web site: http://www.gnu.org/software/global/\n\
+       GNU Global web site: http://www.gnu.org/software/global/\n\
 ";

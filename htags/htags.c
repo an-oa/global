@@ -3,7 +3,7 @@
  *      2006, 2007, 2008, 2010, 2011, 2016
  *	Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -788,7 +788,7 @@ makecommonpart(const char *title, const char *defines, const char *files)
 	STRBUF *sb = strbuf_open(0);
 	STRBUF *ib = strbuf_open(0);
 	char buf[MAXFILLEN];
-	const char *tips = "Go to the GLOBAL project page.";
+	const char *tips = "Go to the Global project page.";
 	const char *_, *item;
 
 	strbuf_puts(sb, title_begin);
@@ -797,13 +797,13 @@ makecommonpart(const char *title, const char *defines, const char *files)
 	strbuf_puts_nl(sb, poweredby_begin);
 	strbuf_sprintf(sb, "Last updated %s%s\n", now(), br);
 	if (Iflag) {
-		snprintf(buf, sizeof(buf), "Powered by GLOBAL-%s.", get_version());
+		snprintf(buf, sizeof(buf), "Powered by Global-%s.", get_version());
 		strbuf_puts(sb, gen_href_begin_with_title_target(NULL, www, NULL, NULL, tips,"_top"));
 		strbuf_puts(sb, gen_image(CURRENT, "pglobe", buf));
 		strbuf_puts(sb, gen_href_end());
 		strbuf_puts(sb, br);
 	} else {
-		strbuf_sprintf(sb, "Powered by %sGLOBAL-%s%s.%s\n",
+		strbuf_sprintf(sb, "Powered by %sGlobal-%s%s.%s\n",
 			gen_href_begin_with_title_target(NULL, www, NULL, NULL, tips, "_top"),
 			get_version(),
 			gen_href_end(),
@@ -825,7 +825,7 @@ makecommonpart(const char *title, const char *defines, const char *files)
 				strbuf_puts_nl(sb, "Our network cannot afford such traffic.");
 				strbuf_puts_nl(sb, "Instead, you can generate the same thing in your computer using");
 				strbuf_puts(sb, gen_href_begin_with_title_target(NULL, www, NULL, NULL, NULL, "_top"));
-				strbuf_puts(sb, "GLOBAL source code tag system");
+				strbuf_puts(sb, "Global source code tag system");
 				strbuf_puts_nl(sb, gen_href_end());
 				strbuf_puts_nl(sb, "Thank you.");
 				strbuf_puts_nl(sb, caution_end);

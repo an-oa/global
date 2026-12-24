@@ -143,5 +143,5 @@ dir\n\
        The directory in which the result of this command is stored.\n\
        The default is the current directory.\n\
 See also:\n\
-       GNU GLOBAL web site: http://www.gnu.org/software/global/\n\
+       GNU Global web site: http://www.gnu.org/software/global/\n\
 ";

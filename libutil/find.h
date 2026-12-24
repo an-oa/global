@@ -2,7 +2,7 @@
  * Copyright (c) 1997, 1998, 1999, 2000, 2001, 2002, 2005, 2012, 2015
  *	Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,7 +26,6 @@
 #define SKIP_SYMLINK_FOR_ALL	3
 
 void set_accept_dotfiles(void);
-void set_skip_unreadable(void);
 void set_skip_symlink(int);
 int skipthisfile(const char *);
 int issourcefile(const char *);

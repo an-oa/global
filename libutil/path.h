@@ -2,7 +2,7 @@
  * Copyright (c) 1997, 1998, 1999, 2000, 2001, 2008, 2011, 2014
  *	Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -52,6 +52,7 @@ char *back2slash(char *);
 #endif
 int makedirectories(const char *, const char *, int);
 const char *trimpath(const char *);
+const char *regularrize(const char *, const char *);
 char *vgetcwd(char *, size_t);
 
 #endif /* ! _PATH_H_ */

@@ -4,7 +4,7 @@
  *	2020
  *	Tama Communications Corporation
  *
- * This file is part of GNU GLOBAL.
+ * This file is part of GNU Global.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -1249,21 +1249,21 @@ completion_path(const char *dbpath, const char *prefix)
 /*
  * Output filter
  *
- * (1) Old architecture (- GLOBAL-4.7.8)
+ * (1) Old architecture (- Global-4.7.8)
  *
  * process1          process2       process3
  * +=============+  +===========+  +===========+
  * |global(write)|->|sort filter|->|path filter|->[stdout]
  * +=============+  +===========+  +===========+
  *
- * (2) Recent architecture (GLOBAL-5.0 - 5.3)
+ * (2) Recent architecture (Global-5.0 - 5.3)
  *
  * 1 process
  * +===========================================+
  * |global(write)->[sort filter]->[path filter]|->[stdout]
  * +===========================================+
  *
- * (3) Current architecture (GLOBAL-5.4 -)
+ * (3) Current architecture (Global-5.4 -)
  *
  * 1 process
  * +===========================================+

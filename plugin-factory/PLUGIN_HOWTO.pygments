@@ -1,6 +1,6 @@
 ___________________________________
 |      |  |  |     |  _  |     |  |
-|  |___|  |  |  |  |    _|  |  |  |    GNU GLOBAL source code tag system
+|  |___|  |  |  |  |    _|  |  |  |    GNU Global source code tag system
 |  |   |  |  |  |  |     |     |  |
 |  ~~  |   ~~|     |  ~  |  |  |   ~~|          for all hackers.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -38,7 +38,7 @@ python is /usr/bin/python
 $ type ctags
 ctags is /usr/local/bin/ctags
 
-2. Installation of GLOBAL
+2. Installation of Global
 
 $ ./configure
 $ make
