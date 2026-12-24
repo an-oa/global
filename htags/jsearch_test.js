@@ -41,20 +41,51 @@ function openEngine(html) {
 }
 const flags = {definition: '', reference: 'r', symbol: 's', path: 'P', grep: 'g'};
 
-/* the same conversion as put_utf8() of jsindex.c */
+/* the same conversion as put_utf8() of jsindex.c. A byte which is invalid as UTF-8 is ISO-8859-1. */
 function decode(buffer) {
-	try {
-		return new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(buffer);
-	} catch (e) {
-		return buffer.toString('latin1');
+	const decoder = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
+	const valid = part => {
+		try {
+			return decoder.decode(part);
+		} catch (e) {
+			return null;
+		}
+	};
+	let text = valid(buffer);
+	if (text !== null)
+		return text;
+	text = '';
+	for (let i = 0; i < buffer.length;) {
+		const c = buffer[i];
+		const length = c < 0x80 ? 1 : c < 0xe0 ? 2 : c < 0xf0 ? 3 : 4;
+		const char = i + length <= buffer.length ? valid(buffer.subarray(i, i + length)) : null;
+		text += char !== null ? char : String.fromCharCode(c);
+		i += char !== null ? length : 1;
 	}
+	return text;
 }
-function byGlobal(q, meta) {
+/* An error is thrown unless global(1) works normally. */
+function byGlobal(q, meta, watch) {
 	const flag = '-x' + flags[q.type] + (q.icase ? 'i' : '') + (q.other ? 'o' : '');
+	if (watch)
+		watch.pause();
 	const r = spawnSync('global', [flag, '--result=ctags-xid', '--encode-path= \t', '-e', q.pattern],
-		{maxBuffer: 1 << 30, env: {...process.env, LC_ALL: 'C'}});
-	if (r.status !== 0 && r.stdout.length === 0 && /invalid regular/i.test(r.stderr))
-		return 'invalid';
+		{maxBuffer: Infinity, timeout: watch ? watch.left() : 60000, killSignal: 'SIGKILL',
+			env: {...process.env, LC_ALL: 'C'}});
+	if (r.error && r.error.code === 'ETIMEDOUT')
+		throw new Error('Timeout: global(1) ' + JSON.stringify(q));
+	if (r.error || r.signal)
+		throw new Error('global(1) failed: ' + (r.error || r.signal));
+	if (r.status !== 0) {
+		if (r.stdout.length === 0 && /invalid regular/i.test(r.stderr)) {
+			if (watch)
+				watch.resume();
+			return 'invalid';
+		}
+		throw new Error('global(1) failed: ' + r.stderr);
+	}
+	if (watch)
+		watch.resume();
 	const lines = [];
 	for (let start = 0, end; (end = r.stdout.indexOf(10, start)) >= 0; start = end + 1) {
 		const m = /^(\d+) (\S+) +(\d+) (\S+) *([^]*)$/.exec(decode(r.stdout.subarray(start, end)));
@@ -92,28 +123,44 @@ async function byBrowser(q, meta, files) {
 	}
 	return lines.sort();
 }
+function equal(a, b) {
+	return Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => x === b[i]) : a === b;
+}
 /*
  * Since a regular expression cannot be interrupted, the time is watched by
- * another thread. Call the returned function at the start of each query.
+ * another thread. It is paused while global(1) is running with its own
+ * timeout, so that global(1) doesn't remain after this process is killed.
  */
 function watchdog(seconds) {
-	const state = new Int32Array(new SharedArrayBuffer(4));
+	const state = new Int32Array(new SharedArrayBuffer(8));		/* serial number, milliseconds (0: paused) */
 	const names = new Int32Array(new SharedArrayBuffer(4 * 256));
+	let deadline = 0;
 	new Worker(`
-		const {state, names, seconds} = require('worker_threads').workerData;
+		const {state, names} = require('worker_threads').workerData;
 		for (;;) {
 			const serial = Atomics.load(state, 0);
-			if (Atomics.wait(state, 0, serial, seconds * 1000) === 'timed-out') {
+			if (Atomics.wait(state, 0, serial, Atomics.load(state, 1) || Infinity) === 'timed-out') {
 				const name = String.fromCharCode(...names).replace(/\\0+$/, '');
 				require('fs').writeSync(2, 'Timeout: ' + name + '\\n');
 				process.kill(process.pid, 'SIGKILL');
 			}
-		}`, {eval: true, workerData: {state, names, seconds}}).unref();
-	return name => {
-		for (let i = 0; i < names.length; i++)
-			names[i] = i < name.length ? name.charCodeAt(i) : 0;
+		}`, {eval: true, workerData: {state, names}}).unref();
+	function set(time) {
+		Atomics.store(state, 1, time);
 		Atomics.add(state, 0, 1);
 		Atomics.notify(state, 0);
+	}
+	const left = () => Math.max(deadline - Date.now(), 1);
+	return {
+		start(name) {
+			for (let i = 0; i < names.length; i++)
+				names[i] = i < name.length ? name.charCodeAt(i) : 0;
+			deadline = Date.now() + seconds * 1000;
+			set(left());
+		},
+		left,
+		pause() { set(0); },
+		resume() { set(left()); }
 	};
 }
 async function testFixture() {
@@ -273,6 +320,27 @@ async function testFixture() {
 			{encoding: 'utf8', env: {...process.env, TIMEOUT: '20'}});
 		check('repeat', [repeat.status, / 0 failed/.test(repeat.stdout), repeat.stderr], [0, true, '']);
 
+		/* The comparison itself must fail when global(1) doesn't work. */
+		await project('mixed', {'a.c': Buffer.from('int x;\n// caf\xc3\xa9 caf\xe9 \xe6\xa4 \xed\xa0\x80\n', 'latin1')}, []);
+		await same('grep', '.');
+		check('decode', decode(Buffer.from('\xc3\xa9\xe9\xe6\xa4\xed\xa0\x80\xf0\x9f\x98\x80', 'latin1')), '\u00e9\u00e9\u00e6\u00a4\u00ed\u00a0\u0080\u{1f600}');
+		const run = env => spawnSync(process.execPath, [__filename, 'HTML', '^definition:no_such_tag$'],
+			{encoding: 'utf8', env: {...process.env, ...env}});
+		check('no_such_tag', run({}).status, 0);
+		fs.mkdirSync('bin');
+		fs.writeFileSync('bin/global', '#!/bin/sh\necho $$ >pid\nexec sleep 30\n', {mode: 0o755});
+		const slow = run({TIMEOUT: '1', PATH: path.resolve('bin') + ':' + process.env.PATH});
+		let alive = true;
+		try {
+			process.kill(Number(fs.readFileSync('pid')), 0);
+		} catch (e) {
+			alive = false;
+		}
+		check('timeout of global', [slow.status, /Timeout: global/.test(slow.stderr), alive], [1, true, false]);
+		fs.rmSync('GTAGS');
+		const missing = run({});
+		check('missing GTAGS', [missing.status, /GTAGS not found/.test(missing.stderr)], [1, true]);
+
 		await project('icase', {'Widget.c': 'int w;\n'}, ['--auto-completion'], ':icase_path:');
 		check('icase_path', await engine.complete(make('path', 'widg'), 100), ['Widget.c']);
 		check('icase_path', await hits('path', 'widg'), ['Widget.c:1']);
@@ -326,17 +394,17 @@ async function testFixture() {
 		if (q.type === 'grep' && !meta.grep)
 			continue;
 		count++;
-		watch(JSON.stringify(q));
+		watch.start(JSON.stringify(q));
 		loaded = 0;
 		const start = Date.now();
 		const result = await byBrowser(q, meta, files);
 		const time = Date.now() - start;
 		const actual = normalize(result, q, files);
-		const expected = normalize(byGlobal(q, meta), q, files);
+		const expected = normalize(byGlobal(q, meta, watch), q, files);
 		hits += expected.length;
 		if (process.env.VERBOSE)
 			console.log(JSON.stringify(q), expected.length, 'hits', loaded, 'parts', time, 'ms');
-		if (String(actual) !== String(expected)) {
+		if (!equal(actual, expected)) {
 			failed++;
 			console.log('NG', JSON.stringify(q), 'expected', expected.length, 'actual', actual.length);
 			if (Array.isArray(expected) && Array.isArray(actual)) {
