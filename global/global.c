@@ -1557,6 +1557,10 @@ grep(const char *pattern, char *const *argv, const char *dbpath)
 			while ((buffer = strbuf_fgets(ib, fp, STRBUF_NOCRLF)) != NULL) {
 				int result = regexec(&preg, buffer, 0, 0, 0);
 				linenum++;
+				if (result == REG_ESPACE) {
+					warning("line %d of '%s' is too complex to match. Ignored.", linenum, path);
+					continue;
+				}
 				if ((!Vflag && result == 0) || (Vflag && result != 0)) {
 					count++;
 					if (format == FORMAT_PATH) {
