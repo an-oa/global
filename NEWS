@@ -19,6 +19,16 @@ ___________________________________
 GNU Global NEWS - User visible changes.
 At least, you should search '[INCOMPATIBLE CHANGES]' for each version.
 
+Unreleased changes of this fork (based on 6.6.15)
+
+[ADDED FACILITIES]
+o htags(1): New option: --js-search
+  This option adds a search form which works without any HTTP server.
+  The search is done by the JavaScript engine of the browser, using an index
+  in the 'HTML/jsearch' directory. You can use it even through file://.
+  $ htags --suggest2 --js-search
+  $ firefox HTML/index.html
+
 Version 6.6.15 -  June 15, 2026
 
 [INCOMPATIBLE CHANGES]
