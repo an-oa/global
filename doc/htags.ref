@@ -126,6 +126,12 @@ is not included in that option.
 The index includes the whole source code. You can use the @samp{--disable-grep} option
 to exclude it; in that case, source lines are not displayed in the search result.
 Characters which are invalid as UTF-8 are assumed to be ISO-8859-1.
+Regular expressions are the same as those of global(1) except for the following:
+a multibyte character is not a sequence of bytes but a character
+(a UTF-16 code unit, to be exact), for example, @samp{^..$} matches a line which
+consists of two Japanese characters;
+and a back reference to a group which may be skipped
+(for example, a group followed by @samp{?}) is an error.
 @item @samp{-m}, @samp{--main-func} name
 Specify startup function name; the default is @samp{main}.
 @item @samp{--map-file}

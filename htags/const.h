@@ -100,6 +100,12 @@ const char *help_const = "Options:\n\
        The index includes the whole source code. You can use the --disable-grep option\n\
        to exclude it; in that case, source lines are not displayed in the search result.\n\
        Characters which are invalid as UTF-8 are assumed to be ISO-8859-1.\n\
+       Regular expressions are the same as those of global(1) except for the following:\n\
+       a multibyte character is not a sequence of bytes but a character\n\
+       (a UTF-16 code unit, to be exact), for example, ^..$ matches a line which\n\
+       consists of two Japanese characters;\n\
+       and a back reference to a group which may be skipped\n\
+       (for example, a group followed by ?) is an error.\n\
 -m, --main-func name\n\
        Specify startup function name; the default is main.\n\
 --map-file\n\

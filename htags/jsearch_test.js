@@ -10,24 +10,33 @@
  * It must be invoked at the root directory of a project, after
  * 'htags --js-search -o'. HTML/jsearch/search.js is tested with node(1), and
  * global(1) must be in the PATH. GTAGSROOT and GTAGSDBPATH are respected.
+ *
+ * Usage: node jsearch_test.js --fixture
+ *
+ * It makes small projects in a temporary directory, and tests what depends on
+ * their contents. gtags(1) and htags(1) must be in the PATH too.
  */
 'use strict';
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const {spawnSync} = require('child_process');
 
-const dir = path.resolve(process.argv[2] || 'HTML', 'jsearch');
-const engine = require(path.join(dir, 'search.js'));
+let engine;
 let loaded = 0;
-engine.setLoader(async key => {
-	let data;
-	loaded++;
-	new Function('HTAGS_PUT', fs.readFileSync(path.join(dir, key + '.js'), 'utf8'))((k, d) => {
-		if (k === key)
-			data = d;
+function openEngine(html) {
+	const dir = path.resolve(html, 'jsearch');
+	engine = require(path.join(dir, 'search.js'));
+	engine.setLoader(async key => {
+		let data;
+		loaded++;
+		new Function('HTAGS_PUT', fs.readFileSync(path.join(dir, key + '.js'), 'utf8'))((k, d) => {
+			if (k === key)
+				data = d;
+		});
+		return data;
 	});
-	return data;
-});
+}
 const flags = {definition: '', reference: 'r', symbol: 's', path: 'P', grep: 'g'};
 
 /* the same conversion as put_utf8() of jsindex.c */
@@ -67,11 +76,110 @@ async function byBrowser(q, meta, files) {
 	}
 	return lines.sort();
 }
+async function testFixture() {
+	const top = fs.mkdtempSync(path.join(os.tmpdir(), 'jsearch-test-'));
+	let count = 0, failed = 0;
+	let meta, files;
+
+	function check(name, actual, expected) {
+		count++;
+		if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+			failed++;
+			console.log('NG', name, 'expected', expected, 'actual', actual);
+		}
+	}
+	async function project(name, sources, options, conf) {
+		const root = path.join(top, name);
+		fs.mkdirSync(root);
+		for (const [file, text] of Object.entries(sources))
+			fs.writeFileSync(path.join(root, file), text);
+		process.chdir(root);
+		for (const key of ['GTAGSROOT', 'GTAGSDBPATH', 'GTAGSCONF', 'GTAGSLABEL', 'HTAGS_OPTIONS'])
+			delete process.env[key];
+		if (conf)
+			process.env.GTAGSCONF = conf;
+		for (const [command, ...args] of [['gtags'], ['htags', '--js-search', ...options]]) {
+			const r = spawnSync(command, args, {encoding: 'utf8'});
+			if (r.status !== 0)
+				throw new Error(command + ' failed: ' + (r.stderr || r.error));
+		}
+		openEngine('HTML');
+		meta = await engine.load('meta');
+		files = await engine.loadFiles();
+	}
+	const make = (type, pattern) => ({type, pattern, icase: false, other: false});
+	/* returns 'path:line' of the hits, or the error message */
+	async function hits(type, pattern) {
+		const list = [];
+		try {
+			for await (const hit of engine.search(make(type, pattern), meta, files, () => true))
+				list.push(files[hit.file].path + ':' + hit.line);
+		} catch (e) {
+			return e.message;
+		}
+		return list.sort();
+	}
+	async function same(type, pattern) {
+		const q = make(type, pattern);
+		check('global ' + type + ':' + pattern, await byBrowser(q, meta, files), byGlobal(q, meta));
+	}
+	try {
+		await project('main', {
+			'array[1].c': 'int one;\n', 'array1.c': 'int two;\n', 'add+plus.c': 'int plus;\n',
+			'main.c': 'int a;\n', 'xmain.c': 'int b;\n', 'Widget.c': 'int w;\n',
+			'ref.c': '// b\n// aba\n// aa\n// a1\n// abab\n// bb\n',
+			'mb.c': '// \u691c\u7d22\n'
+		}, ['--auto-completion']);
+
+		/* A candidate must lead to the file itself. */
+		for (const [input, name] of [['array[', 'array[1].c'], ['add+', 'add+plus.c'], ['xma', 'xmain.c'], ['ain.c', 'main.c']]) {
+			check('complete ' + input, (await engine.complete(make('path', input), 100)).includes(name), true);
+			check('candidate ' + name, await hits('path', engine.candidatePattern('path', name)), [name + ':1']);
+			await same('path', engine.candidatePattern('path', name));
+		}
+		check('typed path', await hits('path', 'array[1].c'), ['array1.c:1']);
+		check('candidate of tag', engine.candidatePattern('definition', 'main'), 'main');
+		check('candidate of tag', engine.candidatePattern('definition', 'a$b'), '^a\\$b$');
+		check('complete case', await engine.complete(make('path', 'widg'), 100), []);
+
+		/* The query must be sent as UTF-8. */
+		check('accept-charset', /<form [^>]*accept-charset='UTF-8'/.test(fs.readFileSync('HTML/index.html', 'latin1')), true);
+
+		/* back reference */
+		for (const pattern of ['(a)\\1', '^// (a)b\\1$', '(a|b)\\1', '(a|b)+\\1', '((a)b)\\1', '((a)b)\\2', '(a)(\\1)?$',
+			'(a|(b)\\2)', '((a)b\\2)*$', '(a){1,2}b\\1', '(a\\1)', '(a)|b', '(x)\\2', 'b\\1', '\\1(a)', 'z?(a)b\\1'])
+			await same('grep', pattern);
+		for (const pattern of ['^// (a)?b\\1$', '(a)*b\\1', '(a){0,2}b\\1', '((a)b)?\\2', '(a|(b))\\2', '(a)|b\\1', '(a)+?b\\1',
+			'((a)|b\\2)'])
+			check(pattern, await hits('grep', pattern), 'Back reference to a group which may be skipped is not supported.');
+
+		/* '.' is a character, though it is a byte in global(1). */
+		check('multibyte', await hits('grep', '^// ..$'), ['mb.c:1', 'ref.c:3', 'ref.c:4', 'ref.c:6']);
+		check('multibyte', await hits('grep', '^// ......$'), []);
+
+		await project('icase', {'Widget.c': 'int w;\n'}, ['--auto-completion'], ':icase_path:');
+		check('icase_path', await engine.complete(make('path', 'widg'), 100), ['Widget.c']);
+		check('icase_path', await hits('path', 'widg'), ['Widget.c:1']);
+
+		/* without any definition */
+		await project('empty', {'empty.c': '// only a comment\n'}, ['-o']);
+		const r = spawnSync(process.execPath, [__filename, 'HTML'], {encoding: 'utf8'});
+		check('empty', [r.status, / 0 failed/.test(r.stdout)], [0, true]);
+	} finally {
+		process.chdir(os.tmpdir());
+		fs.rmSync(top, {recursive: true});
+	}
+	console.log(count + ' checks, ' + failed + ' failed');
+	process.exit(failed ? 1 : 0);
+}
 (async () => {
+	if (process.argv[2] === '--fixture')
+		return testFixture();
+	openEngine(process.argv[2] || 'HTML');
 	const meta = await engine.load('meta');
 	const files = await engine.loadFiles();
-	const names = (await engine.load('d/0'))[0].split('\n').slice(0, -1);
-	const tags = ['main', names[0], names[names.length >> 1], names[names.length - 1], 'NULL', 'size',
+	const names = meta.d.first.length ? (await engine.load('d/0'))[0].split('\n').slice(0, -1) : [];
+	const tags = ['main', ...(names.length ? [names[0], names[names.length >> 1], names[names.length - 1]] : []), 'NULL', 'size',
 		'no_such_tag', '^str', '^s.*n$', 'put$', '^(get|put)_', 'str', '[[:digit:]]+$', '^[A-Z]{2}_', 'o{2}', '_?init$'];
 	const greps = ['main', 'if (', 'if \\(', '^#include', 'static.*int', 'colou?r', '(foo|include).*string', 'zzqqxx',
 		'[]]', '[^]a-z]x', '\\<int\\>', '\\bchar\\b', 'a{2,3}', '^$', 'ab*c', 'x+?y', '"%s"', '[[:space:]]return',

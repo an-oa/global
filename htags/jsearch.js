@@ -201,6 +201,10 @@ function translate(s) {
 	var atom = -1;			/* start of the last atom in out, or -1 */
 	var quantified = false;		/* the last atom has a quantifier */
 	var groups = [];		/* start of the open groups in out */
+	/* the innermost open group. The outermost scope is the whole. */
+	var scope = {parent: null, branch: 0, open: true};
+	var captures = [];		/* all groups in order */
+	var atomGroup = null;		/* the group when the last atom is a group */
 	var branches = [[]];
 	var prefix = '';
 	var run = '', runStart = 0;	/* literal string being read */
@@ -216,8 +220,32 @@ function translate(s) {
 	}
 	function push(source) {
 		atom = out.length;
+		atomGroup = null;
 		quantified = false;
 		out.push(source);
+	}
+	/*
+	 * In JavaScript, a back reference to a group which didn't take part in
+	 * the match is an empty string, though it should fail. Since there is
+	 * no way to express it, such a reference is rejected.
+	 */
+	function backReference(c, start) {
+		var group = captures[c - 1];
+
+		if (!group)
+			throw invalid();
+		if (group.open) {
+			/* The same as global(1), it is a literal inside of the group. */
+			literal(c, start);
+			return;
+		}
+		var skippable = group.optional;
+		for (var g = group; g.parent && !skippable; g = g.parent)
+			skippable = g.parent.open ? g.parent.branch !== g.parentBranch :
+				g.parent.optional || g.parent.branch > 0;
+		if (skippable)
+			throw new Error('Back reference to a group which may be skipped is not supported.');
+		other('(?:\\' + c + ')');
 	}
 	function literal(c, start) {
 		if (groups.length === 0) {
@@ -236,9 +264,11 @@ function translate(s) {
 		out.push(source);
 		atom = -1;
 	}
-	function quantifier(source) {
+	function quantifier(source, min) {
 		if (atom < 0)
 			throw invalid();
+		if (atomGroup && min === 0)
+			atomGroup.optional = true;
 		/* The last character may be omitted. */
 		if (groups.length === 0)
 			run = run.slice(0, -1);
@@ -264,7 +294,7 @@ function translate(s) {
 			if (/[wW]/.test(c))
 				other('\\' + c);
 			else if (/[1-9]/.test(c))
-				other('(?:\\' + c + ')');
+				backReference(c, start);
 			else if (/[bB]/.test(c))
 				anchor('\\' + c);
 			else if (c === '<')
@@ -293,19 +323,21 @@ function translate(s) {
 		case '*':
 		case '+':
 		case '?':
-			quantifier(c);
+			quantifier(c, c === '+' ? 1 : 0);
 			break;
 		case '{':
 			/* The same as global(1), '{' must be escaped to be a literal. */
 			m = /^\{(\d+)(,?)(\d*)\}/.exec(s.slice(start));
 			if (!m || Number(m[1]) > DUP_MAX || Number(m[3]) > DUP_MAX || (m[3] && Number(m[1]) > Number(m[3])))
 				throw invalid();
-			quantifier(m[0]);
+			quantifier(m[0], Number(m[1]));
 			p = start + m[0].length;
 			break;
 		case '(':
 			flush();
 			groups.push(out.length);
+			scope = {parent: scope, parentBranch: scope.branch, branch: 0, open: true, optional: false};
+			captures.push(scope);
 			out.push('(');
 			atom = -1;
 			break;
@@ -315,6 +347,9 @@ function translate(s) {
 			} else {
 				out.push(')');
 				atom = groups.pop();
+				atomGroup = scope;
+				scope.open = false;
+				scope = scope.parent;
 				quantified = false;
 			}
 			break;
@@ -323,6 +358,7 @@ function translate(s) {
 				flush();
 				branches.push([]);
 			}
+			scope.branch++;
 			out.push('|');
 			atom = -1;
 			break;
@@ -740,14 +776,25 @@ async function showResult(area) {
 /*
  * Auto-completion
  */
+/*
+ * Pattern to search for just the candidate. Since a path name is always
+ * searched for as a regular expression which matches a part of it, it is
+ * escaped and anchored.
+ */
+function candidatePattern(type, name) {
+	if (type !== 'path' && !isRegex(name))
+		return name;
+	return (type === 'path' ? '^/' : '^') + name.replace(/[$()*+.?\[\\\]^{|}]/g, '\\$&') + '$';
+}
 async function complete(query, limit) {
 	var meta = await load('meta');
 	var names = [];
 
 	if (query.type === 'path') {
-		var key = query.icase ? query.pattern.toLowerCase() : query.pattern;
+		var icase = query.icase || meta.icasePath;
+		var key = icase ? query.pattern.toLowerCase() : query.pattern;
 		for (var file of await loadFiles()) {
-			var path = query.icase ? file.path.toLowerCase() : file.path;
+			var path = icase ? file.path.toLowerCase() : file.path;
 			if (path.includes(key) && (query.other || !file.other))
 				names.push(file.path);
 			if (names.length >= limit)
@@ -788,7 +835,8 @@ function setupCompletion(input, limit) {
 			list.textContent = '';
 			names.forEach(function(name) {
 				var option = element('option');
-				option.value = name;
+				option.value = candidatePattern(query.type, name);
+				option.label = name;
 				list.appendChild(option);
 			});
 		}, function() {});
@@ -807,7 +855,7 @@ if (typeof module !== 'undefined' && module.exports) {
 	module.exports = {
 		setLoader: function(f) { loader = f; cache.clear(); filesPromise = null; },
 		load: load, loadFiles: loadFiles, search: search, sourceLine: sourceLine,
-		complete: complete, translate: translate, compile: compile
+		complete: complete, candidatePattern: candidatePattern, translate: translate, compile: compile
 	};
 } else {
 	var self = document.currentScript;
