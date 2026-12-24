@@ -672,6 +672,9 @@ gen_form_begin(const char *target)
 
 	strbuf_clear(sb);
 	strbuf_sprintf(sb, "<form method='get' action='%s'", fix_attr_value(action));
+	/* jsearch.js reads the query as UTF-8 regardless of the encoding of the page. */
+	if (js_search)
+		strbuf_puts(sb, " accept-charset='UTF-8'");
 	if (Fflag && target)
 		strbuf_sprintf(sb, " target='%s'", fix_attr_value(target));
 	strbuf_puts(sb, ">");

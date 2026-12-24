@@ -1554,7 +1554,7 @@ grep(const char *pattern, char *const *argv, const char *dbpath)
 			if (!(fp = fopen(path, "r")))
 				die("cannot open file '%s'.", path);
 			linenum = 0;
-			while ((buffer = strbuf_fgets(ib, fp, STRBUF_NOCRLF)) != NULL) {
+			while ((buffer = strbuf_fgetline(ib, fp, STRBUF_NOCRLF)) != NULL) {
 				int result = regexec(&preg, buffer, 0, 0, 0);
 				linenum++;
 				if ((!Vflag && result == 0) || (Vflag && result != 0)) {

@@ -19,6 +19,23 @@ ___________________________________
 GNU Global NEWS - User visible changes.
 At least, you should search '[INCOMPATIBLE CHANGES]' for each version.
 
+Unreleased changes of this fork (based on 6.7)
+
+[ADDED FACILITIES]
+o htags(1): New option: --js-search
+  This option adds a search form which works without any HTTP server.
+  The search is done by the JavaScript engine of the browser, using an index
+  in the 'HTML/jsearch' directory. You can use it even through file://.
+  $ htags --suggest2 --js-search
+  $ firefox HTML/index.html
+
+[FIXED BUGS]
+o gtags(1), global(1), htags(1): Line numbers after a NUL character were wrong,
+  since the line was joined with the next one. NUL is now treated as a blank.
+  You need to remake tag files of projects which have such files.
+o htags(1): The last line of a source file was not displayed if it didn't end
+  with a newline.
+
 Version 6.7 - August 8, 2026
 
 [INCOMPATIBLE CHANGES]

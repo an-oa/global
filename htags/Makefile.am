@@ -13,12 +13,12 @@
 bin_PROGRAMS= htags
 
 htags_SOURCES = htags.c defineindex.c dupindex.c fileindex.c cflowindex.c src2html.c \
-		anchor.c cache.c common.c incop.c path2url.c \
+		anchor.c cache.c common.c incop.c jsindex.c path2url.c \
 		c.c cpp.c java.c php.c asm.c
 
 SUBDIRS = icons jquery jquery/images
 
-noinst_HEADERS = htags.h anchor.h cache.h common.h incop.h path2url.h lexcommon.h
+noinst_HEADERS = htags.h anchor.h cache.h common.h incop.h jsindex.h path2url.h lexcommon.h
 
 AM_CPPFLAGS = @AM_CPPFLAGS@ -I$(srcdir)
 
@@ -30,9 +30,9 @@ man_MANS = htags.1
 
 gtagsdir = ${datadir}/gtags
 gtags_DATA = global.cgi completion.cgi dot_htaccess \
-	jscode_suggest jscode_treeview style.css
+	jscode_suggest jscode_treeview jsearch.js style.css
 EXTRA_DIST = $(man_MANS) manual.in global.cgi.in completion.cgi.in dot_htaccess \
-		jscode_suggest jscode_treeview style.css \
+		jscode_suggest jscode_treeview jsearch.js jsearch_test.js style.css \
 		const.h c.l cpp.l java.l php.l asm.l
 CLEANFILES = global.cgi completion.cgi
 # CGI scripts

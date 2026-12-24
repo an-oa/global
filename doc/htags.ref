@@ -33,6 +33,8 @@ Make an alphabetical index suitable for a large project.
 @item @samp{--auto-completion}[=limit]
 Enable auto-completion facility for the input form.
 If limit is specified, number of candidates is limited to the value.
+With the @samp{--js-search} option, the default limit is 100,
+and 0 means unlimited.
 Please note this function requires javascript language in your browser.
 @item @samp{-C}, @samp{--directory} dir
 Change the directory before doing all the work including parameter analysis.
@@ -75,7 +77,8 @@ Disable idutils in the search form (@samp{-f}, @samp{--form}).
 Use frames for the top page.
 @item @samp{-f}, @samp{--form}
 Add a search form using CGI program.
-You need to start a HTTP server for it.
+You need to start a HTTP server for it,
+unless the @samp{--js-search} option is specified.
 @item @samp{--fixed-guide}
 Put a fixed guide at the bottom of the screen of the browser.
 @item @samp{--full-path}
@@ -112,6 +115,26 @@ Each sign means as follows:
 @samp{c}: caution; @samp{s}: search form;
 @samp{m}: mains; @samp{d}: definitions; @samp{f}: files; @samp{t}: call tree.
 The default is @samp{csmdf}.
+@item @samp{--js-search}
+Add a search form which works without any HTTP server.
+The search is done by the JavaScript engine of the browser,
+using an index generated in the directory @file{HTML/jsearch}.
+You can search even if you open @file{HTML/index.html} directly as a local file.
+This option implies the @samp{-f} option, and cannot be used with the @samp{-D} option.
+When it is used with the @samp{--suggest2} option, the @samp{-D} option
+is not included in that option.
+The index includes the whole source code. You can use the @samp{--disable-grep} option
+to exclude it; in that case, source lines are not displayed in the search result.
+Characters which are invalid as UTF-8 are assumed to be ISO-8859-1.
+Regular expressions are the same as those of global(1) except for the following:
+a multibyte character is not a sequence of bytes but a character
+(a UTF-16 code unit, to be exact), for example, @samp{^..$} matches a line which
+consists of two Japanese characters;
+a back reference to a group which may be skipped
+(for example, a group followed by @samp{?}) is an error;
+and when an interval expression directly follows, or is directly followed by,
+another repetition operator, each operator applies to the result of the preceding one,
+though global(1) may match different lines.
 @item @samp{-m}, @samp{--main-func} name
 Specify startup function name; the default is @samp{main}.
 @item @samp{--map-file}

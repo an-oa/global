@@ -34,6 +34,8 @@ Make an alphabetical index suitable for a large project.
 \fB--auto-completion\fP[=\fIlimit\fP]
 Enable auto-completion facility for the input form.
 If \fIlimit\fP is specified, number of candidates is limited to the value.
+With the \fB--js-search\fP option, the default limit is 100,
+and 0 means unlimited.
 Please note this function requires javascript language in your browser.
 .TP
 \fB-C\fP, \fB--directory\fP \fIdir\fP
@@ -90,7 +92,8 @@ Use frames for the top page.
 .TP
 \fB-f\fP, \fB--form\fP
 Add a search form using CGI program.
-You need to start a HTTP server for it.
+You need to start a HTTP server for it,
+unless the \fB--js-search\fP option is specified.
 .TP
 \fB--fixed-guide\fP
 Put a fixed guide at the bottom of the screen of the browser.
@@ -139,6 +142,27 @@ Each sign means as follows:
 \'c\': caution; \'s\': search form;
 \'m\': mains; \'d\': definitions; \'f\': files; \'t\': call tree.
 The default is \'csmdf\'.
+.TP
+\fB--js-search\fP
+Add a search form which works without any HTTP server.
+The search is done by the JavaScript engine of the browser,
+using an index generated in the directory \'HTML/jsearch\'.
+You can search even if you open \'HTML/index.html\' directly as a local file.
+This option implies the \fB-f\fP option, and cannot be used with the \fB-D\fP option.
+When it is used with the \fB--suggest2\fP option, the \fB-D\fP option
+is not included in that option.
+The index includes the whole source code. You can use the \fB--disable-grep\fP option
+to exclude it; in that case, source lines are not displayed in the search result.
+Characters which are invalid as UTF-8 are assumed to be ISO-8859-1.
+Regular expressions are the same as those of \fBglobal\fP(1) except for the following:
+a multibyte character is not a sequence of bytes but a character
+(a UTF-16 code unit, to be exact), for example, \'^..$\' matches a line which
+consists of two Japanese characters;
+a back reference to a group which may be skipped
+(for example, a group followed by \'?\') is an error;
+and when an interval expression directly follows, or is directly followed by,
+another repetition operator, each operator applies to the result of the preceding one,
+though \fBglobal\fP(1) may match different lines.
 .TP
 \fB-m\fP, \fB--main-func\fP \fIname\fP
 Specify startup function name; the default is \'main\'.

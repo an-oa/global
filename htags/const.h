@@ -7,6 +7,8 @@ const char *help_const = "Options:\n\
 --auto-completion[=limit]\n\
        Enable auto-completion facility for the input form.\n\
        If limit is specified, number of candidates is limited to the value.\n\
+       With the --js-search option, the default limit is 100,\n\
+       and 0 means unlimited.\n\
        Please note this function requires javascript language in your browser.\n\
 -C, --directory dir\n\
        Change the directory before doing all the work including parameter analysis.\n\
@@ -49,7 +51,8 @@ const char *help_const = "Options:\n\
        Use frames for the top page.\n\
 -f, --form\n\
        Add a search form using CGI program.\n\
-       You need to start a HTTP server for it.\n\
+       You need to start a HTTP server for it,\n\
+       unless the --js-search option is specified.\n\
 --fixed-guide\n\
        Put a fixed guide at the bottom of the screen of the browser.\n\
 --full-path\n\
@@ -86,6 +89,26 @@ const char *help_const = "Options:\n\
        c: caution; s: search form;\n\
        m: mains; d: definitions; f: files; t: call tree.\n\
        The default is csmdf.\n\
+--js-search\n\
+       Add a search form which works without any HTTP server.\n\
+       The search is done by the JavaScript engine of the browser,\n\
+       using an index generated in the directory HTML/jsearch.\n\
+       You can search even if you open HTML/index.html directly as a local file.\n\
+       This option implies the -f option, and cannot be used with the -D option.\n\
+       When it is used with the --suggest2 option, the -D option\n\
+       is not included in that option.\n\
+       The index includes the whole source code. You can use the --disable-grep option\n\
+       to exclude it; in that case, source lines are not displayed in the search result.\n\
+       Characters which are invalid as UTF-8 are assumed to be ISO-8859-1.\n\
+       Regular expressions are the same as those of global(1) except for the following:\n\
+       a multibyte character is not a sequence of bytes but a character\n\
+       (a UTF-16 code unit, to be exact), for example, ^..$ matches a line which\n\
+       consists of two Japanese characters;\n\
+       a back reference to a group which may be skipped\n\
+       (for example, a group followed by ?) is an error;\n\
+       and when an interval expression directly follows, or is directly followed by,\n\
+       another repetition operator, each operator applies to the result of the preceding one,\n\
+       though global(1) may match different lines.\n\
 -m, --main-func name\n\
        Specify startup function name; the default is main.\n\
 --map-file\n\

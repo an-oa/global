@@ -1,4 +1,4 @@
-This is global.info, produced by makeinfo version 7.3 from global.texi.
+This is global.info, produced by makeinfo version 7.1 from global.texi.
 
 INFO-DIR-SECTION Development
 START-INFO-DIR-ENTRY
@@ -387,6 +387,7 @@ File: global.info,  Node: Applied usage,  Prev: Basic usage,  Up: Command line
               ../../../usr/src/lib/libc/string/strlen.c  # found in library
               $ global access
               ../../../usr/src/sys/kern/vfs_syscalls.c   # found in kernel
+
 
      Or, you can take a more straightforward way to do the same thing.
      In the following example, we treat as if the system library and the
@@ -1402,6 +1403,7 @@ instead of cscope's one.
 
      $ gtags-cscope
 
+
    Its function is available from vim editor.  Please input like follows
 in the command mode.
 
@@ -2336,8 +2338,10 @@ The following options are available:
      Make an alphabetical index suitable for a large project.
 ‘--auto-completion’[=limit]
      Enable auto-completion facility for the input form.  If limit is
-     specified, number of candidates is limited to the value.  Please
-     note this function requires javascript language in your browser.
+     specified, number of candidates is limited to the value.  With the
+     ‘--js-search’ option, the default limit is 100, and 0 means
+     unlimited.  Please note this function requires javascript language
+     in your browser.
 ‘-C’, ‘--directory’ dir
      Change the directory before doing all the work including parameter
      analysis.
@@ -2380,7 +2384,7 @@ The following options are available:
      Use frames for the top page.
 ‘-f’, ‘--form’
      Add a search form using CGI program.  You need to start a HTTP
-     server for it.
+     server for it, unless the ‘--js-search’ option is specified.
 ‘--fixed-guide’
      Put a fixed guide at the bottom of the screen of the browser.
 ‘--full-path’
@@ -2413,6 +2417,26 @@ The following options are available:
      string consisting of item signs in order.  Each sign means as
      follows: ‘c’: caution; ‘s’: search form; ‘m’: mains; ‘d’:
      definitions; ‘f’: files; ‘t’: call tree.  The default is ‘csmdf’.
+‘--js-search’
+     Add a search form which works without any HTTP server.  The search
+     is done by the JavaScript engine of the browser, using an index
+     generated in the directory ‘HTML/jsearch’.  You can search even if
+     you open ‘HTML/index.html’ directly as a local file.  This option
+     implies the ‘-f’ option, and cannot be used with the ‘-D’ option.
+     When it is used with the ‘--suggest2’ option, the ‘-D’ option is
+     not included in that option.  The index includes the whole source
+     code.  You can use the ‘--disable-grep’ option to exclude it; in
+     that case, source lines are not displayed in the search result.
+     Characters which are invalid as UTF-8 are assumed to be ISO-8859-1.
+     Regular expressions are the same as those of global(1) except for
+     the following: a multibyte character is not a sequence of bytes but
+     a character (a UTF-16 code unit, to be exact), for example, ‘^..$’
+     matches a line which consists of two Japanese characters; a back
+     reference to a group which may be skipped (for example, a group
+     followed by ‘?’) is an error; and when an interval expression
+     directly follows, or is directly followed by, another repetition
+     operator, each operator applies to the result of the preceding one,
+     though global(1) may match different lines.
 ‘-m’, ‘--main-func’ name
      Specify startup function name; the default is ‘main’.
 ‘--map-file’
@@ -3799,7 +3823,7 @@ Option Index
 
 * --result:                              Basic usage.         (line 116)
 * -a:                                    Basic usage.         (line  82)
-* -c:                                    Applied usage.       (line  75)
+* -c:                                    Applied usage.       (line  76)
 * -f:                                    Basic usage.         (line 132)
 * -f <1>:                                Applied usage.       (line   6)
 * -f <2>:                                Usage(Elvis).        (line  41)
@@ -3831,6 +3855,7 @@ Option Index
 * FDL, GNU Free Documentation License:   GNU Free Documentation License.
                                                               (line   6)
 
+
 
 Tag Table:
 Node: Top781
@@ -3839,53 +3864,53 @@ Node: Command line4132
 Node: Preparation4554
 Node: Basic usage5882
 Node: Applied usage10895
-Node: Applications15873
-Node: GloBash16578
-Node: Features(globash)16913
-Node: Preparation(globash)17261
-Node: Usage(globash)18324
-Node: Less viewer24337
-Node: Features(Less)24723
-Node: Preparation(Less)24955
-Node: Usage(Less)25316
-Node: Nvi-1.81.5 editor27880
-Node: Features(Nvi-1.81.5)28276
-Node: Preparation(Nvi-1.81.5)28537
-Node: Usage(Nvi-1.81.5)29297
-Node: Elvis editor31234
-Node: Features(Elvis)31695
-Node: Preparation(Elvis)31904
-Node: Usage(Elvis)32312
-Node: Vim editor35371
-Node: Features(Vim)35737
-Node: Preparation(Vim)36202
-Node: Usage(Vim)36558
-Node: Emacs editor40500
-Node: Features(Emacs)40900
-Node: Preparation(Emacs)41240
-Node: Usage(Emacs)42506
-Node: Gtags-cscope45895
-Node: Web browser46692
-Node: Features(browser)47071
-Node: Preparation(browser)47562
-Node: Usage(browser)48761
-Node: Doxygen documentation system49522
-Node: Other topics50246
-Node: Configuration50561
-Node: Plug-in51277
-Node: Incremental updating52201
-Node: Reference53389
-Node: global54091
-Node: gtags68376
-Node: htags79945
-Node: htags-server90486
-Node: gozilla92756
-Node: gtags-cscope95576
-Node: globash107410
-Node: gtags.conf108649
-Node: Copying This Manual112607
-Node: GNU Free Documentation License112844
-Node: Index135238
+Node: Applications15874
+Node: GloBash16579
+Node: Features(globash)16914
+Node: Preparation(globash)17262
+Node: Usage(globash)18325
+Node: Less viewer24338
+Node: Features(Less)24724
+Node: Preparation(Less)24956
+Node: Usage(Less)25317
+Node: Nvi-1.81.5 editor27881
+Node: Features(Nvi-1.81.5)28277
+Node: Preparation(Nvi-1.81.5)28538
+Node: Usage(Nvi-1.81.5)29298
+Node: Elvis editor31235
+Node: Features(Elvis)31696
+Node: Preparation(Elvis)31905
+Node: Usage(Elvis)32313
+Node: Vim editor35372
+Node: Features(Vim)35738
+Node: Preparation(Vim)36203
+Node: Usage(Vim)36559
+Node: Emacs editor40501
+Node: Features(Emacs)40901
+Node: Preparation(Emacs)41241
+Node: Usage(Emacs)42507
+Node: Gtags-cscope45896
+Node: Web browser46694
+Node: Features(browser)47073
+Node: Preparation(browser)47564
+Node: Usage(browser)48763
+Node: Doxygen documentation system49524
+Node: Other topics50248
+Node: Configuration50563
+Node: Plug-in51279
+Node: Incremental updating52203
+Node: Reference53391
+Node: global54093
+Node: gtags68378
+Node: htags79947
+Node: htags-server92009
+Node: gozilla94279
+Node: gtags-cscope97099
+Node: globash108933
+Node: gtags.conf110172
+Node: Copying This Manual114130
+Node: GNU Free Documentation License114367
+Node: Index136761
 
 End Tag Table
 

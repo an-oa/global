@@ -386,6 +386,38 @@ strbuf_fgets(STRBUF *sb, FILE *ip, int flags)
 	return sb->sbuf;
 }
 /*
+ * strbuf_fgetline: read a line of a text file which may include NUL
+ *
+ *	@param[in]	sb	string buffer
+ *	@param[in]	ip	input stream
+ *	@param[in]	flags	flags
+ *			STRBUF_NOCRLF:	remove last '\n' and/or '\r' if exist.
+ *			STRBUF_APPEND:	append next line to existing data
+ *			STRBUF_KEEPNUL:	don't replace NUL with a blank
+ *	@return		line buffer (NULL at end of file)
+ *
+ * Though strbuf_fgets() joins a line including NUL with the next one, this
+ * function always ends a line at the newline, so that line numbers are right.
+ * NUL is replaced with a blank, so that the line can be treated as a string.
+ */
+char *
+strbuf_fgetline(STRBUF *sb, FILE *ip, int flags)
+{
+	int c;
+
+	if (!(flags & STRBUF_APPEND))
+		strbuf_reset(sb);
+	if ((c = getc(ip)) == EOF)
+		return NULL;
+	for (; c != EOF && c != '\n'; c = getc(ip))
+		strbuf_putc(sb, c == '\0' && !(flags & STRBUF_KEEPNUL) ? ' ' : c);
+	if (flags & STRBUF_NOCRLF)
+		strbuf_unputc(sb, '\r');
+	else if (c == '\n')
+		strbuf_putc(sb, c);
+	return strbuf_value(sb);
+}
+/*
  * strbuf_sprintf: do sprintf into string buffer.
  *
  *	@param[in,out]	sb	STRBUF structure

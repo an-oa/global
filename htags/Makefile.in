@@ -115,7 +115,7 @@ PROGRAMS = $(bin_PROGRAMS)
 am_htags_OBJECTS = htags.$(OBJEXT) defineindex.$(OBJEXT) \
 	dupindex.$(OBJEXT) fileindex.$(OBJEXT) cflowindex.$(OBJEXT) \
 	src2html.$(OBJEXT) anchor.$(OBJEXT) cache.$(OBJEXT) \
-	common.$(OBJEXT) incop.$(OBJEXT) path2url.$(OBJEXT) \
+	common.$(OBJEXT) incop.$(OBJEXT) jsindex.$(OBJEXT) path2url.$(OBJEXT) \
 	c.$(OBJEXT) cpp.$(OBJEXT) java.$(OBJEXT) php.$(OBJEXT) \
 	asm.$(OBJEXT)
 htags_OBJECTS = $(am_htags_OBJECTS)
@@ -145,6 +145,7 @@ am__depfiles_remade = ./$(DEPDIR)/anchor.Po ./$(DEPDIR)/asm.Po \
 	./$(DEPDIR)/cpp.Po ./$(DEPDIR)/defineindex.Po \
 	./$(DEPDIR)/dupindex.Po ./$(DEPDIR)/fileindex.Po \
 	./$(DEPDIR)/htags.Po ./$(DEPDIR)/incop.Po ./$(DEPDIR)/java.Po \
+	./$(DEPDIR)/jsindex.Po \
 	./$(DEPDIR)/path2url.Po ./$(DEPDIR)/php.Po \
 	./$(DEPDIR)/src2html.Po
 am__mv = mv -f
@@ -422,19 +423,19 @@ top_build_prefix = @top_build_prefix@
 top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
 htags_SOURCES = htags.c defineindex.c dupindex.c fileindex.c cflowindex.c src2html.c \
-		anchor.c cache.c common.c incop.c path2url.c \
+		anchor.c cache.c common.c incop.c jsindex.c path2url.c \
 		c.c cpp.c java.c php.c asm.c
 
 SUBDIRS = icons jquery jquery/images
-noinst_HEADERS = htags.h anchor.h cache.h common.h incop.h path2url.h lexcommon.h
+noinst_HEADERS = htags.h anchor.h cache.h common.h incop.h jsindex.h path2url.h lexcommon.h
 htags_DEPENDENCIES = $(LDADD)
 man_MANS = htags.1
 gtagsdir = ${datadir}/gtags
 gtags_DATA = global.cgi completion.cgi dot_htaccess \
-	jscode_suggest jscode_treeview style.css
+	jscode_suggest jscode_treeview jsearch.js style.css
 
 EXTRA_DIST = $(man_MANS) manual.in global.cgi.in completion.cgi.in dot_htaccess \
-		jscode_suggest jscode_treeview style.css \
+		jscode_suggest jscode_treeview jsearch.js jsearch_test.js style.css \
 		const.h c.l cpp.l java.l php.l asm.l
 
 CLEANFILES = global.cgi completion.cgi
@@ -541,6 +542,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/htags.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/incop.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/java.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/jsindex.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/path2url.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/php.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/src2html.Po@am__quote@ # am--include-marker
@@ -859,6 +861,7 @@ distclean: distclean-recursive
 	-rm -f ./$(DEPDIR)/htags.Po
 	-rm -f ./$(DEPDIR)/incop.Po
 	-rm -f ./$(DEPDIR)/java.Po
+	-rm -f ./$(DEPDIR)/jsindex.Po
 	-rm -f ./$(DEPDIR)/path2url.Po
 	-rm -f ./$(DEPDIR)/php.Po
 	-rm -f ./$(DEPDIR)/src2html.Po
@@ -920,6 +923,7 @@ maintainer-clean: maintainer-clean-recursive
 	-rm -f ./$(DEPDIR)/htags.Po
 	-rm -f ./$(DEPDIR)/incop.Po
 	-rm -f ./$(DEPDIR)/java.Po
+	-rm -f ./$(DEPDIR)/jsindex.Po
 	-rm -f ./$(DEPDIR)/path2url.Po
 	-rm -f ./$(DEPDIR)/php.Po
 	-rm -f ./$(DEPDIR)/src2html.Po

@@ -68,6 +68,9 @@ settabs(int n)
  *
  * dest_saved and spaces_saved are control variables.
  * You must initialize them with 0 (zero) when the input file is opened.
+ *
+ * NUL is replaced with a blank, and a newline is added to the last line if it
+ * doesn't have one.
  */
 #define PUTSPACES \
 	do {									\
@@ -97,7 +100,12 @@ read_file_detabing(char *buf, size_t size, FILE *ip, int *dest_saved, int *space
 		if (c == EOF) {
 			if (ferror(ip))
 				die("read error.");
-			break;
+			if (dest == 0)
+				break;
+			/* Complete the last line. */
+			c = '\n';
+		} else if (c == '\0') {
+			c = ' ';
 		}
 		if (c == '\t') {
 			spaces = tabs - dest % tabs;

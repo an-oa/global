@@ -873,7 +873,7 @@ src2html(const char *src, const char *html, int notsource)
 
 		fputs_nl(verbatim_begin, out);
 		last_lineno = 0;
-		while ((_ = strbuf_fgets(sb, in, STRBUF_NOCRLF)) != NULL) {
+		while ((_ = strbuf_fgetline(sb, in, STRBUF_NOCRLF)) != NULL) {
 			fputs(gen_name_number(++last_lineno), out);
 			detab_replacing(out, _, HTML_quoting);
 		}

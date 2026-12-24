@@ -54,6 +54,8 @@
 	@item{@option{--auto-completion}[=@arg{limit}]}
 		Enable auto-completion facility for the input form.
 		If @arg{limit} is specified, number of candidates is limited to the value.
+		With the @option{--js-search} option, the default limit is 100,
+		and 0 means unlimited.
 		Please note this function requires javascript language in your browser.
 	@item{@option{-C}, @option{--directory} @arg{dir}}
 		Change the directory before doing all the work including parameter analysis.
@@ -96,7 +98,8 @@
 		Use frames for the top page.
 	@item{@option{-f}, @option{--form}}
 		Add a search form using CGI program.
-		You need to start a HTTP server for it.
+		You need to start a HTTP server for it,
+		unless the @option{--js-search} option is specified.
 	@item{@option{--fixed-guide}}
 		Put a fixed guide at the bottom of the screen of the browser.
 	@item{@option{--full-path}}
@@ -133,6 +136,26 @@
 		@val{c}: caution; @val{s}: search form;
 		@val{m}: mains; @val{d}: definitions; @val{f}: files; @val{t}: call tree.
 		The default is @val{csmdf}.
+	@item{@option{--js-search}}
+		Add a search form which works without any HTTP server.
+		The search is done by the JavaScript engine of the browser,
+		using an index generated in the directory @file{HTML/jsearch}.
+		You can search even if you open @file{HTML/index.html} directly as a local file.
+		This option implies the @option{-f} option, and cannot be used with the @option{-D} option.
+		When it is used with the @option{--suggest2} option, the @option{-D} option
+		is not included in that option.
+		The index includes the whole source code. You can use the @option{--disable-grep} option
+		to exclude it; in that case, source lines are not displayed in the search result.
+		Characters which are invalid as UTF-8 are assumed to be ISO-8859-1.
+		Regular expressions are the same as those of @xref{global,1} except for the following:
+		a multibyte character is not a sequence of bytes but a character
+		(a UTF-16 code unit, to be exact), for example, @val{^..$} matches a line which
+		consists of two Japanese characters;
+		a back reference to a group which may be skipped
+		(for example, a group followed by @val{?}) is an error;
+		and when an interval expression directly follows, or is directly followed by,
+		another repetition operator, each operator applies to the result of the preceding one,
+		though @xref{global,1} may match different lines.
 	@item{@option{-m}, @option{--main-func} @arg{name}}
 		Specify startup function name; the default is @val{main}.
 	@item{@option{--map-file}}
