@@ -10,6 +10,7 @@
  * It must be invoked at the root directory of a project, after
  * 'htags --js-search -o'. HTML/jsearch/search.js is tested with node(1), and
  * global(1) must be in the PATH. GTAGSROOT and GTAGSDBPATH are respected.
+ * It is aborted when a query takes more than TIMEOUT seconds (default: 300).
  *
  * Usage: node jsearch_test.js --fixture
  *
@@ -21,6 +22,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {spawnSync} = require('child_process');
+const {Worker} = require('worker_threads');
 
 let engine;
 let loaded = 0;
@@ -89,6 +91,30 @@ async function byBrowser(q, meta, files) {
 		throw e;
 	}
 	return lines.sort();
+}
+/*
+ * Since a regular expression cannot be interrupted, the time is watched by
+ * another thread. Call the returned function at the start of each query.
+ */
+function watchdog(seconds) {
+	const state = new Int32Array(new SharedArrayBuffer(4));
+	const names = new Int32Array(new SharedArrayBuffer(4 * 256));
+	new Worker(`
+		const {state, names, seconds} = require('worker_threads').workerData;
+		for (;;) {
+			const serial = Atomics.load(state, 0);
+			if (Atomics.wait(state, 0, serial, seconds * 1000) === 'timed-out') {
+				const name = String.fromCharCode(...names).replace(/\\0+$/, '');
+				require('fs').writeSync(2, 'Timeout: ' + name + '\\n');
+				process.kill(process.pid, 'SIGKILL');
+			}
+		}`, {eval: true, workerData: {state, names, seconds}}).unref();
+	return name => {
+		for (let i = 0; i < names.length; i++)
+			names[i] = i < name.length ? name.charCodeAt(i) : 0;
+		Atomics.add(state, 0, 1);
+		Atomics.notify(state, 0);
+	};
 }
 async function testFixture() {
 	const top = fs.mkdtempSync(path.join(os.tmpdir(), 'jsearch-test-'));
@@ -168,6 +194,14 @@ async function testFixture() {
 			'((a)|b\\2)'])
 			check(pattern, await hits('grep', pattern), 'Back reference to a group which may be skipped is not supported.');
 
+		/* Stacked quantifiers are folded, since nested ones may take exponential time. */
+		for (const [pattern, source] of [['aa**b', 'aa*b'], ['aa*+b', 'aa*b'], ['aa+*b', 'aa*b'], ['aa++b', 'aa+b'], ['aa+?b', 'aa*b'],
+			['aa*?b', 'aa*b'], ['aa?*b', 'aa*b'], ['aa?+b', 'aa*b'], ['aa??b', 'aa?b'], ['aa***+b', 'aa*b'], ['aa{1,}*b', 'aa*b'],
+			['aa{0,}+b', 'aa*b'], ['aa{0,1}?b', 'aa?b'], ['aa{1}{1}b', 'aa{1}b'], ['(ab)**', '(ab)*'], ['a+b+', 'a+b+'],
+			['a{2}*', '(?:a{2})*'], ['a*{2}', '(?:a*){2}'], ['a{2}*+', '(?:a{2})*'], ['a{0}*', '(?:a{0})*']])
+			check('translate ' + pattern, engine.translate(pattern).source, source);
+		await same('grep', '(a)**b');
+
 		/* '.' is a character, though it is a byte in global(1). */
 		check('multibyte', await hits('grep', '^// ..$'), ['mb.c:1', 'ref.c:3', 'ref.c:4', 'ref.c:6']);
 		check('multibyte', await hits('grep', '^// ......$'), []);
@@ -230,6 +264,15 @@ async function testFixture() {
 			check('lines of ' + file.path, (html.match(/<a id='L\d+'/g) || []).length, {'i.c': 0, 'j.c': 1}[file.path] ?? 2);
 		}
 
+		const configure = path.join(__dirname, '..', 'configure');
+		await project('repeat', {
+			'a.c': 'int a;\n// ' + 'a'.repeat(60) + '\n// ' + 'a'.repeat(60) + 'b\n// aab ab b\n',
+			'configure': fs.existsSync(configure) ? fs.readFileSync(configure) : 'a'.repeat(60) + '\n'
+		}, ['-o']);
+		const repeat = spawnSync(process.execPath, [__filename, 'HTML', '^grep:(aa|a\\*)'],
+			{encoding: 'utf8', env: {...process.env, TIMEOUT: '20'}});
+		check('repeat', [repeat.status, / 0 failed/.test(repeat.stdout), repeat.stderr], [0, true, '']);
+
 		await project('icase', {'Widget.c': 'int w;\n'}, ['--auto-completion'], ':icase_path:');
 		check('icase_path', await engine.complete(make('path', 'widg'), 100), ['Widget.c']);
 		check('icase_path', await hits('path', 'widg'), ['Widget.c:1']);
@@ -258,7 +301,7 @@ async function testFixture() {
 		'[]]', '[^]a-z]x', '\\<int\\>', '\\bchar\\b', 'a{2,3}', '^$', 'ab*c', 'x+?y', '"%s"', '[[:space:]]return',
 		'TODO|FIXME', 'printf|malloc', '(a', 'a)', 'a\\', '*a', '{', 'a{', '\\d', '(.)\\1\\1', 'e', '\u691c\u7d22',
 		'[a\\]', 'a|b|', '\\w+\\(\\)', 'fooa+?x?', 'aa**b', '[b-a]', 'in{0}t', 'x{,2}y', '[[:foo:]]', '.', '()', '\\.c$',
-		'a{2', 'a{2,1}', 'a{,}', 'a}', '^*a', 'a|*b', '(|a)', 'a{300}', 'a{40000}', '$a', 'a**', '[[.a.]]', '[a-]',
+		'a{2', 'a{2,1}', 'a{,}', 'a}', '^*a', 'a|*b', '(|a)', 'aa*+b', 'aa+*b', 'aa++b', 'aa+?b', 'aa??b', 'aa{1,}*b', 'a{300}', 'a{40000}', '$a', 'a**', '[[.a.]]', '[a-]',
 		'[a-c-e]', '[--/]', '\\W', '\\Bint', '\\`int', '\\sint', '\\n', '(int|char) \\*', 'x\\{1',
 		'schedule_timeout_uninterruptible', 'struct file_operations .*= \\{', 'copy_from_user\\(&', 'strbuf_open'];
 	const paths = ['main', '\\.c$', '^lib', '^/lib', 'MAKE', '[0-9]\\.', 'nothing-here', '.', 'a.*b'];
@@ -273,6 +316,7 @@ async function testFixture() {
 				for (const other of [false, true])
 					queries.push({type, pattern, icase, other});
 	let failed = 0, hits = 0, count = 0;
+	const watch = watchdog(Number(process.env.TIMEOUT) || 300);
 	const only = process.argv[3] && new RegExp(process.argv[3]);
 	for (const q of queries) {
 		if (only && !only.test(q.type + ':' + q.pattern))
@@ -282,6 +326,7 @@ async function testFixture() {
 		if (q.type === 'grep' && !meta.grep)
 			continue;
 		count++;
+		watch(JSON.stringify(q));
 		loaded = 0;
 		const start = Date.now();
 		const result = await byBrowser(q, meta, files);

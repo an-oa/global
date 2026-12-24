@@ -199,7 +199,7 @@ function translateBracket(s, p) {
 function translate(s) {
 	var out = [];			/* translated atoms and operators */
 	var atom = -1;			/* start of the last atom in out, or -1 */
-	var quantified = false;		/* the last atom has a quantifier */
+	var quantified = null;		/* [min, max] of the last quantifier of the last atom */
 	var groups = [];		/* start of the open groups in out */
 	/* the innermost open group. The outermost scope is the whole. */
 	var scope = {parent: null, branch: 0, open: true};
@@ -221,7 +221,7 @@ function translate(s) {
 	function push(source) {
 		atom = out.length;
 		atomGroup = null;
-		quantified = false;
+		quantified = null;
 		out.push(source);
 	}
 	/*
@@ -264,7 +264,7 @@ function translate(s) {
 		out.push(source);
 		atom = -1;
 	}
-	function quantifier(source, min) {
+	function quantifier(source, min, max) {
 		if (atom < 0)
 			throw invalid();
 		if (atomGroup && min === 0)
@@ -276,13 +276,23 @@ function translate(s) {
 		if (groups.length === 0)
 			run = run.replace(/(?:[\ud800-\udbff][\udc00-\udfff]|[^])$/, '');
 		flush();
+		if (quantified && quantified[0] <= 1 && quantified[1] >= 1 && min <= 1 && max >= 1 &&
+		    [1, Infinity].includes(quantified[1]) && [1, Infinity].includes(max)) {
+			/*
+			 * Fold 'a**' into 'a*', and so on. The nested repetition like
+			 * '(?:a*)*' may take exponential time in JavaScript.
+			 */
+			quantified = [quantified[0] * min, Math.max(quantified[1], max)];
+			out[out.length - 1] = quantified[1] === 1 ? (quantified[0] ? '{1}' : '?') : (quantified[0] ? '+' : '*');
+			return;
+		}
 		if (quantified) {
 			/* 'a+?' has a different meaning in JavaScript. */
 			out.splice(atom, 0, '(?:');
 			out.push(')');
 		}
 		out.push(source);
-		quantified = true;
+		quantified = [min, max];
 	}
 	while (p < s.length) {
 		var start = p;
@@ -326,14 +336,14 @@ function translate(s) {
 		case '*':
 		case '+':
 		case '?':
-			quantifier(c, c === '+' ? 1 : 0);
+			quantifier(c, c === '+' ? 1 : 0, c === '?' ? 1 : Infinity);
 			break;
 		case '{':
 			/* The same as global(1), '{' must be escaped to be a literal. */
 			m = /^\{(\d+)(,?)(\d*)\}/.exec(s.slice(start));
 			if (!m || Number(m[1]) > DUP_MAX || Number(m[3]) > DUP_MAX || (m[3] && Number(m[1]) > Number(m[3])))
 				throw invalid();
-			quantifier(m[0], Number(m[1]));
+			quantifier(m[0], Number(m[1]), m[3] ? Number(m[3]) : m[2] ? Infinity : Number(m[1]));
 			p = start + m[0].length;
 			break;
 		case '(':
@@ -353,7 +363,7 @@ function translate(s) {
 				atomGroup = scope;
 				scope.open = false;
 				scope = scope.parent;
-				quantified = false;
+				quantified = null;
 			}
 			break;
 		case '|':
