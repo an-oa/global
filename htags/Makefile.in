@@ -435,7 +435,7 @@ gtags_DATA = global.cgi completion.cgi dot_htaccess \
 	jscode_suggest jscode_treeview jsearch.js style.css
 
 EXTRA_DIST = $(man_MANS) manual.in global.cgi.in completion.cgi.in dot_htaccess \
-		jscode_suggest jscode_treeview jsearch.js style.css \
+		jscode_suggest jscode_treeview jsearch.js jsearch_test.js style.css \
 		const.h c.l cpp.l java.l php.l asm.l
 
 CLEANFILES = global.cgi completion.cgi
