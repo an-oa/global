@@ -89,7 +89,8 @@ function byGlobal(q, meta, watch) {
 		watch.resume();
 	const lines = [];
 	for (let start = 0, end; (end = r.stdout.indexOf(10, start)) >= 0; start = end + 1) {
-		const m = /^(\d+) (\S+) +(\d+) (\S+) *([^]*)$/.exec(decode(r.stdout.subarray(start, end)));
+		/* Fields are separated by ASCII blanks. A path may include other blank characters. */
+		const m = /^(\d+) ([^ ]+) +(\d+) ([^ ]+) *([^]*)$/.exec(decode(r.stdout.subarray(start, end)));
 		const tag = q.type === 'grep' ? '' : m[2];
 		lines.push([m[1], tag, m[3], /* source lines are not available with --disable-grep */
 			q.type === 'path' || !meta.grep ? '' : m[5].trim()].join(' '));
@@ -97,17 +98,27 @@ function byGlobal(q, meta, watch) {
 	return lines.sort();
 }
 /*
+ * Get the file IDs of files including NUL. They are taken from the index, since
+ * a file cannot always be opened by the name in it, which is converted to UTF-8.
+ */
+async function nulFiles(meta, files) {
+	if (!files.nul) {
+		files.nul = new Set();
+		for (let i = 0; i < meta.text.length / 2; i++)
+			for (const [file, , text] of await engine.load('t/' + i))
+				if (text.includes('\0'))
+					files.nul.add(files[file].fid);
+	}
+	return files.nul;
+}
+/*
  * When a pattern is not a regular expression, global(1) prints a matched line
  * only up to NUL. So the text is not compared for files including NUL.
  */
-function normalize(result, q, files) {
+async function normalize(result, q, meta, files) {
 	if (!Array.isArray(result) || q.type !== 'grep' || !/^[A-Za-z0-9_ \t]*$/.test(q.pattern))
 		return result;
-	const fids = new Set(files.filter(f => {
-		if (f.hasNul === undefined)
-			f.hasNul = fs.readFileSync(path.join(process.env.GTAGSROOT || '.', f.path)).includes(0);
-		return f.hasNul;
-	}).map(f => f.fid));
+	const fids = await nulFiles(meta, files);
 	return result.map(line => fids.has(line.split(' ', 1)[0]) ? line.split(' ').slice(0, 3).join(' ') : line);
 }
 async function byBrowser(q, meta, files) {
@@ -252,11 +263,11 @@ async function testFixture() {
 			console.log('NG', name, 'expected', expected, 'actual', actual);
 		}
 	}
-	async function project(name, sources, options, conf) {
+	async function project(name, sources, options, conf, encoding = 'utf8') {
 		const root = path.join(top, name);
 		fs.mkdirSync(root);
 		for (const [file, text] of Object.entries(sources))
-			fs.writeFileSync(path.join(root, file), text);
+			fs.writeFileSync(Buffer.concat([Buffer.from(root + path.sep), Buffer.from(file, encoding)]), text);
 		process.chdir(root);
 		for (const key of ['GTAGSROOT', 'GTAGSDBPATH', 'GTAGSCONF', 'GTAGSLABEL', 'HTAGS_OPTIONS'])
 			delete process.env[key];
@@ -285,8 +296,8 @@ async function testFixture() {
 	}
 	async function same(type, pattern, other = false) {
 		const q = {...make(type, pattern), other};
-		check('global ' + type + ':' + pattern, normalize(await byBrowser(q, meta, files), q, files),
-			normalize(byGlobal(q, meta), q, files));
+		check('global ' + type + ':' + pattern, await normalize(await byBrowser(q, meta, files), q, meta, files),
+			await normalize(byGlobal(q, meta), q, meta, files));
 	}
 	try {
 		await project('main', {
@@ -386,6 +397,28 @@ async function testFixture() {
 		for (const pattern of ['earlymarker', 'early.arker'])
 			await location('grep', pattern, ['a.c:2', 'a.c:3', 'b.cpp:2', 'b.cpp:3', 'd.s:1', 'f.txt:1'], true);
 		await location('grep', 'early.nul', ['a.c:1']);
+
+		/* file names including blank characters other than ASCII */
+		const body = 'int main(void) { return 0; }\n// grep here\n';
+		await project('blank', {'src\u3000example.c': body, 'caf\u00a0a.c': body, 'a b.c': body}, []);
+		for (const [type, pattern] of [['definition', 'main'], ['grep', 'main'], ['grep', 'gr.p here'], ['path', 'a'], ['path', '\\.c$']])
+			await same(type, pattern);
+		check('blank', (await hits('grep', 'main')).length, 3);
+
+		/* Two files may have the same name in the index. File systems of other systems may reject such names. */
+		if (process.platform === 'linux') {
+			await project('bytes', {'caf\xe9.c': body, 'caf\xc3\xa9.c': '// x\0y\n' + body}, [], undefined, 'latin1');
+			check('bytes', files.map(f => f.path), ['caf\u00e9.c', 'caf\u00e9.c']);
+			for (const [type, pattern] of [['definition', 'main'], ['grep', 'main'], ['grep', 'm.in'], ['path', 'caf']])
+				await same(type, pattern);
+			/* A difference must be detected in the file without NUL. */
+			const q = make('grep', 'main');
+			const expected = await normalize(byGlobal(q, meta), q, meta, files);
+			for (const segment of (await engine.load('t/0')))
+				if (!segment[2].includes('\0'))
+					segment[2] = segment[2].replace('return 0', 'return 1');
+			check('changed snippet', equal(await normalize(await byBrowser(q, meta, files), q, meta, files), expected), false);
+		}
 
 		/* with and without a newline at the end */
 		const bottom = 'int middle(void) { return 0; }\nint bottom(void) { return 1; }';
@@ -558,11 +591,12 @@ async function testFixture() {
 		const start = Date.now();
 		const result = await byBrowser(q, meta, files);
 		const time = Date.now() - start;
-		const actual = normalize(result, q, files);
-		const expected = normalize(byGlobal(q, meta, watch), q, files);
+		const parts = loaded;
+		const actual = await normalize(result, q, meta, files);
+		const expected = await normalize(byGlobal(q, meta, watch), q, meta, files);
 		hits += expected.length;
 		if (process.env.VERBOSE)
-			console.log(JSON.stringify(q), expected.length, 'hits', loaded, 'parts', time, 'ms');
+			console.log(JSON.stringify(q), expected.length, 'hits', parts, 'parts', time, 'ms');
 		if (!equal(actual, expected)) {
 			failed++;
 			console.log('NG', JSON.stringify(q), 'expected', expected.length, 'actual', actual.length);
