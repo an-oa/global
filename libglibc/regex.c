@@ -338,12 +338,18 @@ init_syntax_once ()
 
 # else /* not REGEX_MALLOC */
 
+/* Only the initial area is allocated by alloca.  The failure stack grows in
+   proportion to the length of the string, and may exceed the limit of the
+   stack of the process.  So malloc is used after that.  */
 #  define REGEX_ALLOCATE_STACK alloca
 
 #  define REGEX_REALLOCATE_STACK(source, osize, nsize)			\
-   REGEX_REALLOCATE (source, osize, nsize)
-/* No need to explicitly free anything.  */
-#  define REGEX_FREE_STACK(arg)
+   realloc_fail_stack (source, osize, nsize)
+#  define REGEX_FREE_STACK(ptr)						\
+   do {									\
+     if (fail_stack.size > INIT_FAILURE_ALLOC)				\
+       free (ptr);							\
+   } while (0)
 
 # endif /* not REGEX_MALLOC */
 #endif /* not using relocating allocator */
@@ -1128,11 +1134,11 @@ static const size_t re_error_msgid_idx[] =
    REGEX_ALLOCATE_STACK.  */
 
 
-/* Number of failure points for which to initially allocate space
+/* Number of items for which to initially allocate space
    when matching.  If this number is exceeded, we allocate more
    space, so it is not a hard limit.  */
 #ifndef INIT_FAILURE_ALLOC
-# define INIT_FAILURE_ALLOC 5
+# define INIT_FAILURE_ALLOC 256
 #endif
 
 /* Roughly the maximum number of failure points on the stack.  Would be
@@ -1168,9 +1174,9 @@ typedef struct
 #else /* not INT_IS_16BIT */
 
 # if defined MATCH_MAY_ALLOCATE
-/* 4400 was enough to cause a crash on Alpha OSF/1,
-   whose default stack limit is 2mb.  */
-int re_max_failures = 20000;
+/* Since the failure stack is not in the stack of the process, this is just
+   to limit the memory, to about 1GB in case of 64 bit pointers.  */
+int re_max_failures = 4000000;
 # else
 int re_max_failures = 2000;
 # endif
@@ -1223,6 +1229,29 @@ typedef struct
 # define RESET_FAIL_STACK()
 #endif
 
+
+#if defined MATCH_MAY_ALLOCATE && !defined REGEX_MALLOC
+/* Extend the failure stack.  The initial area is not in the heap.
+   When it returns NULL, the old area has been freed.  */
+static fail_stack_elt_t *
+realloc_fail_stack (
+     fail_stack_elt_t *source,
+     size_t osize,
+     size_t nsize)
+{
+  boolean in_heap = osize > INIT_FAILURE_ALLOC * sizeof (fail_stack_elt_t);
+  fail_stack_elt_t *p = (fail_stack_elt_t *) realloc (in_heap ? source : NULL, nsize);
+
+  if (p == NULL)
+    {
+      if (in_heap)
+        free (source);
+    }
+  else if (!in_heap)
+    memcpy (p, source, osize);
+  return p;
+}
+#endif
 
 /* Double the size of FAIL_STACK, up to approximately `re_max_failures' items.
 
@@ -1321,7 +1350,10 @@ typedef struct
     while (REMAINING_AVAIL_SLOTS < NUM_FAILURE_ITEMS)			\
       {									\
         if (!DOUBLE_FAIL_STACK (fail_stack))				\
-          return failure_code;						\
+          {								\
+            RESET_FAIL_STACK ();					\
+            return failure_code;					\
+          }								\
 									\
         DEBUG_PRINT2 ("\n  Doubled stack; size now: %d\n",		\
 		       (fail_stack).size);				\
@@ -5807,7 +5839,10 @@ regexec (
     }
 
   /* We want zero return to mean success, unlike `re_search'.  */
-  return ret >= 0 ? (int) REG_NOERROR : (int) REG_NOMATCH;
+  if (ret >= 0)
+    return (int) REG_NOERROR;
+  /* -2 means that the matcher ran out of the failure stack.  */
+  return ret == -2 ? (int) REG_ESPACE : (int) REG_NOMATCH;
 }
 #ifdef _LIBC
 weak_alias (__regexec, regexec)
