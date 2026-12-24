@@ -593,7 +593,9 @@ make_files(STRBUF *dir)
 		strbuf_sprintf(files, "%s\t%d\t", fid, gp->type == GPATH_OTHER);
 		put_utf8(files, path + 2);		/* remove './' */
 		strbuf_putc(files, '\n');
-		if (enable_grep && test("f", path) && !test("b", path))
+		/* The same as gtags(1), source files are not examined whether or not binary. */
+		if (enable_grep && test("f", path) &&
+		    (gp->type != GPATH_OTHER || !test("b", path)))
 			add_text(dir, path, file);
 		file++;
 	}

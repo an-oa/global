@@ -375,6 +375,18 @@ async function testFixture() {
 		for (const pattern of ['lefttokennextline', 'lefttokenrighttoken', 'lefttoken righttoken'])
 			check('nul ' + pattern, await hits('grep', pattern), []);
 
+		/* A source file is searched even if it looks like a binary file. The others are not. */
+		const early = 'int earlymarker(void) { return 42; }\nint call(void) { return earlymarker(); }\n';
+		await project('binary', {
+			'a.c': '/* early\0nul */\n' + early, 'b.cpp': '// \x01\n' + early, 'c.java': '// %PDF\nclass Earlyjava {\n}\n',
+			'd.s': '%PDF earlymarker\n', 'e.txt': 'early\0marker\nearlymarker\n', 'f.txt': 'earlymarker\n'
+		}, ['-o']);
+		await location('definition', 'earlymarker', ['a.c:2', 'b.cpp:2']);
+		await location('reference', 'earlymarker', ['a.c:3', 'b.cpp:3']);
+		for (const pattern of ['earlymarker', 'early.arker'])
+			await location('grep', pattern, ['a.c:2', 'a.c:3', 'b.cpp:2', 'b.cpp:3', 'd.s:1', 'f.txt:1'], true);
+		await location('grep', 'early.nul', ['a.c:1']);
+
 		/* with and without a newline at the end */
 		const bottom = 'int middle(void) { return 0; }\nint bottom(void) { return 1; }';
 		await project('eof', {
